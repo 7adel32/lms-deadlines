@@ -992,6 +992,7 @@
           posted_iso: String(item.posted_iso || ''),
           postedMs: Number.isNaN(parsedMs) ? NaN : parsedMs,
           accent_index: Number.isFinite(Number(item.accent_index)) ? Number(item.accent_index) : 0,
+          kind: item.kind === 'course_message' ? 'course_message' : 'announcement',
           links: Array.isArray(item.links) ? item.links : [],
           attachments: Array.isArray(item.attachments) ? item.attachments : [],
         });

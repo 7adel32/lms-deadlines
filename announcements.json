@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-11-29T06:38:10Z",
+  "generated_at": "2026-11-29T09:48:34Z",
   "courses": [
     {
       "slug": "601-csc",
@@ -40,6 +40,21 @@
     }
   ],
   "announcements": [
+    {
+      "id": "6c94e7797637",
+      "title": "This is a reminder that we will have a quiz at the start of this week's lecture .",
+      "body": "Hello Everyone,\n\nThis is a reminder that we will have a quiz at the start of this week's lecture .\n\nIf you have any questions about the course material, feel free to ask them during the lecture.\n\nAs for the project discussion, any student who is ready can discuss his project in class. Students who are not yet ready will be given another opportunity, and a separate discussion time will be scheduled next week.\n\nSee you in class!",
+      "course_slug": "605-csc",
+      "course_code": "605 CSC",
+      "course_short_name": "البرمجة المتقدمة وإطارات برمجة",
+      "course_full_name": "البرمجة المتقدمة وإطارات برمجة 605 CSC_شعبة(228)نظري",
+      "doctor": "د. أحمد مباركي",
+      "posted_iso": "2026-11-29T09:29:52Z",
+      "accent_index": 2,
+      "kind": "course_message",
+      "links": [],
+      "attachments": []
+    },
     {
       "id": "f53eccf10c52",
       "title": "We will have the project presentation on Sunday, 06-12-2026.",

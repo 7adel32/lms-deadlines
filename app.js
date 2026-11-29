@@ -599,6 +599,11 @@
       ? `
         <div class="announcement-body-well">
           <p class="announcement-body-text" dir="auto">${escapeHtml(item.body)}</p>
+          <div class="ann-scoop-fade" aria-hidden="true">
+            <span class="ann-thumb-scoop">
+              <svg viewBox="0 0 16 10" width="11" height="7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="2 2 8 8 14 2"/></svg>
+            </span>
+          </div>
         </div>
       `
       : '';
@@ -1170,17 +1175,6 @@
       if (state.activeView !== 'announcements') return;
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(measureTruncatedAnnouncements, 120);
-    });
-
-    // Lightweight pointer-tracking specular sheen
-    document.getElementById('board-main').addEventListener('pointermove', (e) => {
-      const card = e.target.closest('.deadline-card, .announcement-card');
-      if (!card) return;
-      const rect = card.getBoundingClientRect();
-      const x = ((e.clientX - rect.left) / rect.width) * 100;
-      const y = ((e.clientY - rect.top) / rect.height) * 100;
-      card.style.setProperty('--mx', `${x.toFixed(1)}%`);
-      card.style.setProperty('--my', `${y.toFixed(1)}%`);
     });
   }
 

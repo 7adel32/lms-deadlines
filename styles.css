@@ -874,7 +874,7 @@ html[data-theme="dark"] .lcd-well-warn .lcd-value {
   cursor: default;
   touch-action: manipulation;
   -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
-  animation: card-pop-in 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: card-pop-in 0.36s cubic-bezier(0.22, 1, 0.36, 1) backwards;
   animation-delay: calc(var(--stagger, 0) * 40ms);
 }
 

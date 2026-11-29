@@ -1017,6 +1017,7 @@
           due_iso: String(item.due_iso),
           dueMs,
           accent_index: Number.isFinite(Number(item.accent_index)) ? Number(item.accent_index) : 0,
+          lms_url: isSafeHttpUrl(item.lms_url) ? item.lms_url.trim() : '',
         });
       }
       state.deadlines = parsedDeadlines;

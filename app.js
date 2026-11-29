@@ -531,7 +531,7 @@
     const lmsLinkHtml = lmsUrl
       ? `
           <a
-            class="card-lms-link"
+            class="squishy-btn card-lms-link"
             href="${escapeHtml(lmsUrl)}"
             target="_blank"
             rel="noopener noreferrer"

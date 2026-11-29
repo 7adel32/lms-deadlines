@@ -103,7 +103,11 @@
   /* ------------------------------------------------------------------------
      Preferences Persistence (Theme only)
      ------------------------------------------------------------------------ */
-  function applyTheme(theme) {
+  function getSystemTheme() {
+    return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+
+  function applyTheme(theme, persist = true) {
     const resolved = theme === 'dark' ? 'dark' : 'light';
     document.documentElement.setAttribute('data-theme', resolved);
     const meta = document.querySelector('meta[name="theme-color"]');
@@ -114,17 +118,39 @@
     els.btnTheme.setAttribute('aria-pressed', String(isDark));
     els.themeIcon.textContent = isDark ? '☀' : '◐';
     els.themeLabel.textContent = isDark ? 'Light Mode' : 'Dark Mode';
-    try {
-      localStorage.setItem('lms_deadlines_theme', resolved);
-    } catch (e) {}
+    if (persist) {
+      try {
+        localStorage.setItem('lms_deadlines_theme', resolved);
+      } catch (e) {}
+    }
   }
 
   function loadPreferences() {
-    let savedTheme = 'light';
+    let savedTheme = null;
     try {
-      savedTheme = localStorage.getItem('lms_deadlines_theme') || 'light';
+      const raw = localStorage.getItem('lms_deadlines_theme');
+      if (raw === 'dark' || raw === 'light') savedTheme = raw;
     } catch (e) {}
-    applyTheme(savedTheme);
+    applyTheme(savedTheme || getSystemTheme(), false);
+
+    if (window.matchMedia) {
+      const mq = window.matchMedia('(prefers-color-scheme: dark)');
+      const onSystemChange = (e) => {
+        let hasManual = false;
+        try {
+          const raw = localStorage.getItem('lms_deadlines_theme');
+          hasManual = raw === 'dark' || raw === 'light';
+        } catch (err) {}
+        if (!hasManual) {
+          applyTheme(e.matches ? 'dark' : 'light', false);
+        }
+      };
+      if (typeof mq.addEventListener === 'function') {
+        mq.addEventListener('change', onSystemChange);
+      } else if (typeof mq.addListener === 'function') {
+        mq.addListener(onSystemChange);
+      }
+    }
   }
 
   /* ------------------------------------------------------------------------
@@ -432,7 +458,12 @@
         `DTSTART:${start}`,
         `DTEND:${end}`,
         `SUMMARY:${escapeIcsText(summary)}`,
-        `DESCRIPTION:${escapeIcsText(desc)}`,
+        `DESCRIPTION:${escapeIcsText(desc)}`
+      );
+      if (isSafeHttpUrl(item.lms_url)) {
+        lines.push(`URL:${item.lms_url.trim()}`);
+      }
+      lines.push(
         'BEGIN:VALARM',
         'TRIGGER:-PT24H',
         'ACTION:DISPLAY',
@@ -496,6 +527,24 @@
     const accentClass = `accent-${item.accent_index % 6}`;
     const pastClass = timing.isPast ? ' is-past' : '';
     const formattedDate = formatAstTimestamp(item.dueMs);
+    const lmsUrl = isSafeHttpUrl(item.lms_url) ? item.lms_url.trim() : '';
+    const lmsLinkHtml = lmsUrl
+      ? `
+          <a
+            class="squishy-btn card-lms-link"
+            href="${escapeHtml(lmsUrl)}"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Open submission page in LMS"
+          >
+            <span>Open in LMS</span>
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+              <polyline points="15 3 21 3 21 9"></polyline>
+              <line x1="10" y1="14" x2="21" y2="3"></line>
+            </svg>
+          </a>`
+      : '';
 
     return `
       <article
@@ -530,6 +579,7 @@
 
         <div class="card-footer-row">
           <span class="doctor-label" dir="auto">${escapeHtml(item.doctor || 'Course Instructor')}</span>
+          ${lmsLinkHtml}
         </div>
       </article>
     `;

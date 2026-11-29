@@ -1424,6 +1424,18 @@ body.modal-open {
   text-overflow: ellipsis;
 }
 
+.card-lms-link {
+  --sq: 10px;
+  padding: 5px 10px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  border-radius: 9px;
+  text-decoration: none;
+  color: var(--c0);
+  gap: 5px;
+  flex-shrink: 0;
+}
+
 .ann-date-full {
   font-family: 'JetBrains Mono', monospace;
   font-size: 0.72rem;

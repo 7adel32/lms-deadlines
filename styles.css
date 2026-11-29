@@ -1045,6 +1045,36 @@ html[data-theme="dark"] .lcd-well-warn .lcd-value {
   letter-spacing: 0.01em;
 }
 
+.ann-kind-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.course-msg-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--lcd-bg);
+  color: var(--card-accent);
+  box-shadow: var(--lcd-shadow);
+  border: 1px solid color-mix(in srgb, var(--card-accent) 28%, transparent);
+}
+
+.course-msg-pill svg {
+  flex-shrink: 0;
+  opacity: 0.9;
+}
+
 .urgency-dot {
   width: 7px;
   height: 7px;

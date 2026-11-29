@@ -76,6 +76,7 @@
     annModalDialog: document.getElementById('ann-modal-dialog'),
     annModalCode: document.getElementById('ann-modal-code'),
     annModalCourse: document.getElementById('ann-modal-course'),
+    annModalKind: document.getElementById('ann-modal-kind'),
     annModalAge: document.getElementById('ann-modal-age'),
     btnCloseModal: document.getElementById('btn-close-modal'),
     annModalTitle: document.getElementById('ann-modal-title'),
@@ -580,6 +581,20 @@
     const extrasInner = buildAnnouncementExtrasHtml(item);
     const extrasHtml = extrasInner ? `<div class="announcement-extras">${extrasInner}</div>` : '';
 
+    const isCourseMessage = item.kind === 'course_message';
+    const kindBadgeHtml = isCourseMessage
+      ? `
+        <div class="ann-kind-row">
+          <span class="course-msg-pill" title="Lecturer course message addressed to all students">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+            </svg>
+            <span>Course Message · All</span>
+          </span>
+        </div>
+      `
+      : '';
+
     const bodyHtml = item.body
       ? `
         <div class="announcement-body-well">
@@ -608,6 +623,7 @@
           <span class="posted-pill" title="${escapeHtml(fullDate)}">${escapeHtml(shortAge)}</span>
         </div>
 
+        ${kindBadgeHtml}
         <h3 class="card-title" dir="auto">${escapeHtml(item.title)}</h3>
 
         ${bodyHtml}
@@ -645,6 +661,9 @@
 
     const shortAge = Number.isFinite(item.postedMs) ? formatShortAstDate(item.postedMs) : 'Posted';
     const fullDate = Number.isFinite(item.postedMs) ? formatAstTimestamp(item.postedMs) : '';
+    if (els.annModalKind) {
+      els.annModalKind.classList.toggle('is-hidden', item.kind !== 'course_message');
+    }
     els.annModalAge.textContent = shortAge;
     els.annModalAge.title = fullDate;
     els.annModalTitle.textContent = item.title;

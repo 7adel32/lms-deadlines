@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-11-27T21:00:31Z",
+  "generated_at": "2026-11-29T10:39:06Z",
   "past_due_retention_days": 5,
   "courses": [
     {
@@ -50,7 +50,8 @@
       "course_full_name": "طرق بحث 608 CSC_شعبة(229)نظري",
       "doctor": "د. محمد الوكيل",
       "due_iso": "2026-11-25T16:24:00Z",
-      "accent_index": 3
+      "accent_index": 3,
+      "lms_url": "https://lms.ut.edu.sa/ultra/courses/_203650_1/outline"
     },
     {
       "id": "20e06a35b63b",
@@ -61,7 +62,8 @@
       "course_full_name": "طرق بحث 608 CSC_شعبة(229)نظري",
       "doctor": "د. محمد الوكيل",
       "due_iso": "2026-11-25T16:34:00Z",
-      "accent_index": 3
+      "accent_index": 3,
+      "lms_url": "https://lms.ut.edu.sa/ultra/courses/_203650_1/outline"
     },
     {
       "id": "6d957ee3b2c4",
@@ -72,7 +74,8 @@
       "course_full_name": "الرياضيات الحاسوبية 602 CSC_شعبة(227)نظري",
       "doctor": "د. محمد زيشان عالم",
       "due_iso": "2026-11-26T07:36:01Z",
-      "accent_index": 1
+      "accent_index": 1,
+      "lms_url": "https://lms.ut.edu.sa/ultra/courses/_203640_1/outline"
     },
     {
       "id": "bb3257a2578b",
@@ -83,7 +86,8 @@
       "course_full_name": "أساسيات الذكاء الاصطناعي 601 CSC_شعبة(231)نظري",
       "doctor": "د. عماد الحربي",
       "due_iso": "2026-11-27T20:59:00Z",
-      "accent_index": 0
+      "accent_index": 0,
+      "lms_url": "https://lms.ut.edu.sa/ultra/redirect?redirectType=nautilus&courseId=_203638_1&contentId=_2954467_1&parentId=_2868579_1"
     },
     {
       "id": "1efa4de1f2d9",
@@ -94,7 +98,8 @@
       "course_full_name": "الرياضيات الحاسوبية 602 CSC_شعبة(227)نظري",
       "doctor": "د. محمد زيشان عالم",
       "due_iso": "2026-12-02T20:59:00Z",
-      "accent_index": 1
+      "accent_index": 1,
+      "lms_url": "https://lms.ut.edu.sa/ultra/redirect?redirectType=nautilus&courseId=_203640_1&contentId=_2975891_1&parentId=_2868585_1"
     }
   ]
 }

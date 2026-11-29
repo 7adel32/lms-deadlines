@@ -213,7 +213,7 @@ body {
   top: 0;
   left: 0;
   background-color: transparent;
-  transition: height 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: height 0.25s ease;
   pointer-events: auto;
 }
 
@@ -867,8 +867,8 @@ html[data-theme="dark"] .lcd-well-warn .lcd-value {
     0 calc(0.425 * var(--sq)) 0 0 var(--key-s6),
     0 calc(0.425 * var(--sq)) calc(0.5 * var(--sq)) 0 var(--key-ambient);
   transition:
-    transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.25s ease,
+    box-shadow 0.25s ease,
     background-color 0.2s ease,
     opacity 0.25s ease;
   cursor: default;
@@ -895,7 +895,7 @@ html[data-theme="dark"] .lcd-well-warn .lcd-value {
   width: 100%;
   height: calc(100% + (0.375 * var(--sq)));
   background: transparent;
-  transition: height 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: height 0.25s ease;
   pointer-events: auto;
   z-index: 0;
 }
@@ -924,8 +924,8 @@ html[data-theme="dark"] .lcd-well-warn .lcd-value {
     0 calc(0.125 * var(--sq)) 0 0 var(--key-s4),
     0 calc(0.2 * var(--sq)) 0 0 var(--key-s5),
     0 calc(0.225 * var(--sq)) 0 0 var(--key-s6),
-    0 8px 22px -2px var(--card-glow),
-    0 calc(0.225 * var(--sq)) calc(0.375 * var(--sq)) 0 var(--key-ambient);
+    0 calc(0.225 * var(--sq)) calc(0.375 * var(--sq)) 0 var(--key-ambient),
+    0 10px 24px -4px var(--card-glow);
 }
 
 .deadline-card:hover::after,

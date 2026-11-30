@@ -886,7 +886,7 @@
         if (safeUrl) {
           return `
             <a
-              class="squishy-btn ann-attachment-link"
+              class="squishy-btn card-lms-link ann-attachment-link"
               href="${escapeHtml(safeUrl)}"
               target="_blank"
               rel="noopener noreferrer"

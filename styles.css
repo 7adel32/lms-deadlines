@@ -1300,12 +1300,12 @@ body.modal-open {
   animation: modal-pop-in 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.ann-modal-dialog.accent-0 { --card-accent: var(--c0); --card-glow: var(--c0-glow); }
-.ann-modal-dialog.accent-1 { --card-accent: var(--c1); --card-glow: var(--c1-glow); }
-.ann-modal-dialog.accent-2 { --card-accent: var(--c2); --card-glow: var(--c2-glow); }
-.ann-modal-dialog.accent-3 { --card-accent: var(--c3); --card-glow: var(--c3-glow); }
-.ann-modal-dialog.accent-4 { --card-accent: var(--c4); --card-glow: var(--c4-glow); }
-.ann-modal-dialog.accent-5 { --card-accent: var(--c5); --card-glow: var(--c5-glow); }
+.ann-modal-dialog.accent-0 { --card-accent: var(--c0); --card-accent-rgb: var(--c0-rgb); --card-glow: var(--c0-glow); }
+.ann-modal-dialog.accent-1 { --card-accent: var(--c1); --card-accent-rgb: var(--c1-rgb); --card-glow: var(--c1-glow); }
+.ann-modal-dialog.accent-2 { --card-accent: var(--c2); --card-accent-rgb: var(--c2-rgb); --card-glow: var(--c2-glow); }
+.ann-modal-dialog.accent-3 { --card-accent: var(--c3); --card-accent-rgb: var(--c3-rgb); --card-glow: var(--c3-glow); }
+.ann-modal-dialog.accent-4 { --card-accent: var(--c4); --card-accent-rgb: var(--c4-rgb); --card-glow: var(--c4-glow); }
+.ann-modal-dialog.accent-5 { --card-accent: var(--c5); --card-accent-rgb: var(--c5-rgb); --card-glow: var(--c5-glow); }
 
 @keyframes modal-pop-in {
   from {
@@ -1424,15 +1424,13 @@ body.modal-open {
   max-width: 100%;
 }
 
-.squishy-btn.ann-attachment-link {
+.squishy-btn.card-lms-link.ann-attachment-link {
   --sq: 12px;
-  padding: 5px 10px;
+  padding: 5px 11px;
   font-family: 'JetBrains Mono', monospace;
   font-size: 0.72rem;
   font-weight: 700;
   border-radius: 9px;
-  text-decoration: none;
-  color: var(--card-accent, var(--c0));
   max-width: 100%;
 }
 

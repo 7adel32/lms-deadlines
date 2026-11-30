@@ -27,7 +27,7 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="./styles.css?v=19">
+  <link rel="stylesheet" href="./styles.css?v=20">
 </head>
 <body>
   <div class="chassis">
@@ -159,6 +159,19 @@
         >
           <span class="btn-icon" aria-hidden="true">📅</span>
           <span class="btn-label">Export .ics</span>
+        </button>
+
+        <button
+          type="button"
+          class="squishy-btn toolbar-btn btn-accent-action is-hidden"
+          id="btn-install-app"
+          title="Add LMS Board shortcut to your home screen"
+        >
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
+            <line x1="12" y1="18" x2="12.01" y2="18"></line>
+          </svg>
+          <span class="btn-label">Add to Home</span>
         </button>
       </div>
     </header>
@@ -378,6 +391,30 @@
     </div>
   </div>
 
-  <script src="./app.js?v=22" defer></script>
+  <!-- Install / Add to Home Screen Modal (iOS & fallback) -->
+  <div class="ann-modal-backdrop is-hidden" id="install-modal" role="dialog" aria-modal="true" aria-labelledby="install-modal-title">
+    <div class="ann-modal-dialog accent-0 install-modal-dialog">
+      <div class="ann-modal-top">
+        <div class="course-tag">
+          <span class="course-bar" aria-hidden="true"></span>
+          <div class="course-meta-text">
+            <span class="course-code-inline">PWA SHORTCUT</span>
+            <span class="course-short-inline">LMS Course Board</span>
+          </div>
+        </div>
+        <button type="button" class="squishy-btn ann-modal-close" id="btn-close-install-modal" aria-label="Close install guide">
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+            <path d="M5 5l10 10M15 5 5 15"></path>
+          </svg>
+        </button>
+      </div>
+
+      <h2 class="ann-modal-title" id="install-modal-title">Add to Home Screen</h2>
+
+      <div class="ann-modal-body-well install-steps-well" id="install-modal-steps"></div>
+    </div>
+  </div>
+
+  <script src="./app.js?v=23" defer></script>
 </body>
 </html>

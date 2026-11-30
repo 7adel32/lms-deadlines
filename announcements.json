@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-11-29T09:48:34Z",
+  "generated_at": "2026-11-30T21:38:21Z",
   "courses": [
     {
       "slug": "601-csc",
@@ -269,7 +269,10 @@
       "kind": "announcement",
       "links": [],
       "attachments": [
-        "Pandas_Topic_Assignments_Masters (1).xlsx"
+        {
+          "name": "Pandas_Topic_Assignments_Masters (1).xlsx",
+          "url": "https://lms.ut.edu.sa/bbcswebdav/internal/courses/481_CSC605_28262_1_228_18/announcements/_361046_1/Pandas_Topic_Assignments_Masters%20%281%29.xlsx"
+        }
       ]
     },
     {
@@ -286,7 +289,9 @@
       "kind": "course_message",
       "links": [],
       "attachments": [
-        "Pandas_Topic_Assignments_Masters (1).xlsx"
+        {
+          "name": "Pandas_Topic_Assignments_Masters (1).xlsx"
+        }
       ]
     },
     {
@@ -513,7 +518,9 @@
       "kind": "course_message",
       "links": [],
       "attachments": [
-        "UT_exam_template_CSC601_term1_2026_2027_midterm_mock.pdf"
+        {
+          "name": "UT_exam_template_CSC601_term1_2026_2027_midterm_mock.pdf"
+        }
       ]
     },
     {
@@ -644,7 +651,10 @@
         }
       ],
       "attachments": [
-        "QR.jpeg"
+        {
+          "name": "QR.jpeg",
+          "url": "https://lms.ut.edu.sa/bbcswebdav/internal/courses/481_CSC608_28263_1_229_18/announcements/_348842_1/QR.jpeg"
+        }
       ]
     },
     {

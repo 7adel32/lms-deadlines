@@ -1168,6 +1168,115 @@ html[data-theme="dark"] .urgency-soon {
   color: var(--ink-muted);
 }
 
+/* Sub-24h Hardware 7-Segment Display (Light = Reflective LCD, Dark = Amber/Red LED) */
+.card-lcd.is-hw-active {
+  position: relative;
+  background: linear-gradient(175deg, #c7ceb5 0%, #b8c0a4 100%);
+  border-color: #8a927a;
+  box-shadow:
+    inset 0 3px 6px rgba(34, 39, 27, 0.36),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.42),
+    0 1px 0 rgba(255, 255, 255, 0.6);
+  overflow: hidden;
+}
+
+.card-lcd.is-hw-active::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.18) 0%, transparent 45%);
+  pointer-events: none;
+}
+
+.card-lcd.is-hw-active.is-hw-critical {
+  background: linear-gradient(175deg, #d8c2b0 0%, #cab09c 100%);
+  border-color: #9e7c66;
+}
+
+.card-lcd.is-hw-active .lcd-retention,
+.card-lcd.is-hw-active .lcd-datetime {
+  color: #2f3626;
+}
+
+.card-lcd.is-hw-active.is-hw-critical .lcd-retention,
+.card-lcd.is-hw-active.is-hw-critical .lcd-datetime {
+  color: #4a241b;
+}
+
+.hw-seg-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hw-seg-svg {
+  height: 26px;
+  width: auto;
+  display: block;
+}
+
+.hw-seg-on {
+  fill: #181d13;
+  filter: drop-shadow(1px 1.5px 0px rgba(24, 29, 19, 0.22));
+}
+
+.hw-seg-off {
+  fill: rgba(24, 29, 19, 0.11);
+}
+
+.hw-seg-tag {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #2f3626;
+  opacity: 0.85;
+}
+
+html[data-theme="dark"] .card-lcd.is-hw-active {
+  background: linear-gradient(180deg, #130e0a 0%, #090705 100%);
+  border-color: #2b2119;
+  box-shadow:
+    inset 0 3px 10px rgba(0, 0, 0, 0.92),
+    0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+html[data-theme="dark"] .card-lcd.is-hw-active::after {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, transparent 34%);
+}
+
+html[data-theme="dark"] .card-lcd.is-hw-active .hw-seg-on {
+  fill: #ffb224;
+  filter: drop-shadow(0 0 2.5px rgba(255, 178, 36, 0.95)) drop-shadow(0 0 7px rgba(245, 130, 11, 0.52));
+}
+
+html[data-theme="dark"] .card-lcd.is-hw-active .hw-seg-off {
+  fill: rgba(255, 178, 36, 0.09);
+}
+
+html[data-theme="dark"] .card-lcd.is-hw-active.is-hw-critical .hw-seg-on {
+  fill: #ff473d;
+  filter: drop-shadow(0 0 3px rgba(255, 71, 61, 0.95)) drop-shadow(0 0 9px rgba(239, 68, 68, 0.6));
+}
+
+html[data-theme="dark"] .card-lcd.is-hw-active.is-hw-critical .hw-seg-off {
+  fill: rgba(255, 71, 61, 0.1);
+}
+
+html[data-theme="dark"] .card-lcd.is-hw-active .hw-seg-tag {
+  color: #ffb224;
+}
+
+html[data-theme="dark"] .card-lcd.is-hw-active.is-hw-critical .hw-seg-tag {
+  color: #ff6b63;
+}
+
+html[data-theme="dark"] .card-lcd.is-hw-active .lcd-retention,
+html[data-theme="dark"] .card-lcd.is-hw-active .lcd-datetime {
+  color: #a89f91;
+}
+
 /* Announcement Preview Well (concave thumb scoop + bottom fade when truncated) */
 .announcement-body-well {
   position: relative;

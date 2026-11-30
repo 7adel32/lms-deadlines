@@ -584,19 +584,101 @@
     return String(Math.floor(n)).padStart(2, '0');
   }
 
+  const SEG_MAP = {
+    0: [1, 1, 1, 1, 1, 1, 0],
+    1: [0, 1, 1, 0, 0, 0, 0],
+    2: [1, 1, 0, 1, 1, 0, 1],
+    3: [1, 1, 1, 1, 0, 0, 1],
+    4: [0, 1, 1, 0, 0, 1, 1],
+    5: [1, 0, 1, 1, 0, 1, 1],
+    6: [1, 0, 1, 1, 1, 1, 1],
+    7: [1, 1, 1, 0, 0, 0, 0],
+    8: [1, 1, 1, 1, 1, 1, 1],
+    9: [1, 1, 1, 1, 0, 1, 1],
+  };
+
+  const SEG_POLYS = [
+    '4.8,1.5 21.2,1.5 17.5,5.8 8.5,5.8',
+    '22.5,2.8 24.5,4.8 24.5,19.4 22.1,21.1 19.3,18.4 19.3,6.9',
+    '22.1,22.9 24.5,24.6 24.5,39.2 22.5,41.2 19.3,37.1 19.3,25.6',
+    '8.5,38.2 17.5,38.2 21.2,42.5 4.8,42.5',
+    '3.9,22.9 6.7,25.6 6.7,37.1 3.5,41.2 1.5,39.2 1.5,24.6',
+    '3.5,2.8 6.7,6.9 6.7,18.4 3.9,21.1 1.5,19.4 1.5,4.8',
+    '5.2,22 7.8,19.6 18.2,19.6 20.8,22 18.2,24.4 7.8,24.4',
+  ];
+
+  function build7SegSvg(timeStr, blinkColon) {
+    let x = 0;
+    const parts = [];
+    for (const ch of timeStr) {
+      if (ch === ':') {
+        const cClass = blinkColon ? 'hw-seg-on' : 'hw-seg-off';
+        parts.push(`<g transform="translate(${x},0) skewX(-7)">`);
+        parts.push(`<rect x="3.2" y="12.5" width="4.4" height="4.4" rx="0.8" class="${cClass}"/>`);
+        parts.push(`<rect x="3.2" y="27.1" width="4.4" height="4.4" rx="0.8" class="${cClass}"/>`);
+        parts.push('</g>');
+        x += 12.5;
+      } else {
+        const bits = SEG_MAP[ch] || SEG_MAP[0];
+        const segs = SEG_POLYS.map(
+          (pts, i) => `<polygon points="${pts}" class="${bits[i] ? 'hw-seg-on' : 'hw-seg-off'}"/>`
+        ).join('');
+        parts.push(`<g transform="translate(${x},0) skewX(-7)">${segs}</g>`);
+        x += 29.5;
+      }
+    }
+    return `<svg viewBox="-6 -1 ${x + 9} 46" class="hw-seg-svg" aria-label="${escapeHtml(timeStr)}">${parts.join('')}</svg>`;
+  }
+
+  function renderCountdownHtml(timing, nowMs) {
+    if (!timing.isHwActive || !timing.hwTimeStr) {
+      return escapeHtml(timing.countdown);
+    }
+    const blinkColon = Math.floor(nowMs / 1000) % 2 === 0;
+    const tagHtml = timing.hwTag ? `<span class="hw-seg-tag">${escapeHtml(timing.hwTag)}</span>` : '';
+    return `<span class="hw-seg-wrap">${build7SegSvg(timing.hwTimeStr, blinkColon)}${tagHtml}</span>`;
+  }
+
+  function syncCardLcdDisplay(card, timing, nowMs, cdSelector) {
+    const lcd = card.querySelector('.card-lcd');
+    if (lcd) {
+      lcd.classList.toggle('is-hw-active', Boolean(timing.isHwActive));
+      lcd.classList.toggle('is-hw-critical', Boolean(timing.isHwCritical));
+    }
+    const cdEl = card.querySelector(cdSelector);
+    if (cdEl) {
+      if (timing.isHwActive && timing.hwTimeStr) {
+        cdEl.innerHTML = renderCountdownHtml(timing, nowMs);
+      } else {
+        cdEl.textContent = timing.countdown;
+      }
+    }
+  }
+
   function describeTiming(dueMs, nowMs) {
     const diff = dueMs - nowMs;
     if (diff >= 0) {
       let countdown;
+      let isHwActive = false;
+      let isHwCritical = false;
+      let hwTimeStr = '';
+      let hwTag = '';
       if (diff < HOUR_MS) {
         const m = Math.floor(diff / MIN_MS);
         const s = Math.floor((diff % MIN_MS) / 1000);
-        countdown = `00:${pad2(m)}:${pad2(s)} left`;
+        hwTimeStr = `00:${pad2(m)}:${pad2(s)}`;
+        countdown = `${hwTimeStr} left`;
+        isHwActive = true;
+        isHwCritical = true;
+        hwTag = 'LEFT';
       } else if (diff < DAY_MS) {
         const h = Math.floor(diff / HOUR_MS);
         const m = Math.floor((diff % HOUR_MS) / MIN_MS);
         const s = Math.floor((diff % MIN_MS) / 1000);
-        countdown = `${pad2(h)}:${pad2(m)}:${pad2(s)} left`;
+        hwTimeStr = `${pad2(h)}:${pad2(m)}:${pad2(s)}`;
+        countdown = `${hwTimeStr} left`;
+        isHwActive = true;
+        hwTag = 'LEFT';
       } else {
         const days = Math.floor(diff / DAY_MS);
         const hours = Math.floor((diff % DAY_MS) / HOUR_MS);
@@ -616,6 +698,10 @@
       return {
         isPast: false,
         countdown,
+        isHwActive,
+        isHwCritical,
+        hwTimeStr,
+        hwTag,
         retentionText: '',
         urgencyClass,
         urgencyLabel,
@@ -838,9 +924,9 @@
 
         <h3 class="card-title" dir="auto">${escapeHtml(item.title)}</h3>
 
-        <div class="card-lcd">
+        <div class="card-lcd${timing.isHwActive ? ' is-hw-active' : ''}${timing.isHwCritical ? ' is-hw-critical' : ''}">
           <div class="lcd-countdown-row">
-            <span class="lcd-countdown js-countdown">${escapeHtml(timing.countdown)}</span>
+            <span class="lcd-countdown js-countdown">${renderCountdownHtml(timing, nowMs)}</span>
             <span class="lcd-retention js-retention">${escapeHtml(timing.retentionText)}</span>
           </div>
           <div class="lcd-datetime">${escapeHtml(formattedDate)}</div>
@@ -1268,9 +1354,9 @@
           </span>
         </div>
 
-        <div class="card-lcd subject-row-lcd">
+        <div class="card-lcd subject-row-lcd${timing.isHwActive ? ' is-hw-active' : ''}${timing.isHwCritical ? ' is-hw-critical' : ''}">
           <div class="lcd-countdown-row">
-            <span class="lcd-countdown js-countdown">${escapeHtml(timing.countdown)}</span>
+            <span class="lcd-countdown js-countdown">${renderCountdownHtml(timing, nowMs)}</span>
             <span class="lcd-retention">${escapeHtml(item.hijri_date)} HIJRI</span>
           </div>
           <div class="lcd-datetime">${escapeHtml(formattedDate)}</div>
@@ -1666,11 +1752,16 @@
         const h = Math.floor(remSec / 3600);
         const m = Math.floor((remSec % 3600) / 60);
         const s = remSec % 60;
+        const hwTimeStr = `${pad2(h)}:${pad2(m)}:${pad2(s)}`;
         return {
           isToday: true,
           inClass: true,
+          isHwActive: true,
+          isHwCritical: remSec < 3600,
+          hwTimeStr,
+          hwTag: 'ENDS IN',
           sortMs: 0,
-          countdown: `Ends in ${pad2(h)}:${pad2(m)}:${pad2(s)}`,
+          countdown: `Ends in ${hwTimeStr}`,
           urgencyClass: 'urgency-normal',
           urgencyLabel: 'In Class',
         };
@@ -1679,11 +1770,16 @@
       const h = Math.floor(remSec / 3600);
       const m = Math.floor((remSec % 3600) / 60);
       const s = remSec % 60;
+      const hwTimeStr = `${pad2(h)}:${pad2(m)}:${pad2(s)}`;
       return {
         isToday: true,
         inClass: false,
+        isHwActive: true,
+        isHwCritical: remSec < 3600,
+        hwTimeStr,
+        hwTag: 'STARTS IN',
         sortMs: remSec * 1000,
-        countdown: `Starts in ${pad2(h)}:${pad2(m)}:${pad2(s)}`,
+        countdown: `Starts in ${hwTimeStr}`,
         urgencyClass: 'urgency-soon',
         urgencyLabel: 'Today',
       };
@@ -1696,13 +1792,17 @@
     const d = Math.floor(secUntilStart / 86400);
     const h = Math.floor((secUntilStart % 86400) / 3600);
     const m = Math.floor((secUntilStart % 3600) / 60);
-    const countdown =
-      d === 0
-        ? `Starts in ${pad2(h)}:${pad2(m)}:${pad2(secUntilStart % 60)}`
-        : `In ${d}d ${h}h`;
+    const s = secUntilStart % 60;
+    const isHwActive = secUntilStart < 86400;
+    const hwTimeStr = isHwActive ? `${pad2(h)}:${pad2(m)}:${pad2(s)}` : '';
+    const countdown = isHwActive ? `Starts in ${hwTimeStr}` : `In ${d}d ${h}h`;
     return {
       isToday: false,
       inClass: false,
+      isHwActive,
+      isHwCritical: isHwActive && secUntilStart < 3600,
+      hwTimeStr,
+      hwTag: isHwActive ? 'STARTS IN' : '',
       sortMs: secUntilStart * 1000,
       countdown,
       urgencyClass: dayDiff === 1 ? 'urgency-soon' : 'urgency-normal',
@@ -1759,9 +1859,9 @@
           </span>
         </div>
 
-        <div class="card-lcd subject-row-lcd">
+        <div class="card-lcd subject-row-lcd${timing.isHwActive ? ' is-hw-active' : ''}${timing.isHwCritical ? ' is-hw-critical' : ''}">
           <div class="lcd-countdown-row">
-            <span class="lcd-countdown js-sched-countdown">${escapeHtml(timing.countdown)}</span>
+            <span class="lcd-countdown js-sched-countdown">${renderCountdownHtml(timing, nowMs)}</span>
             <span class="lcd-retention">Room ${escapeHtml(item.room)}</span>
           </div>
           <div class="lcd-datetime">${escapeHtml(item.time_range)} AST</div>
@@ -1860,8 +1960,7 @@
           continue;
         }
 
-        const cdEl = card.querySelector('.js-countdown');
-        if (cdEl) cdEl.textContent = timing.countdown;
+        syncCardLcdDisplay(card, timing, nowMs, '.js-countdown');
 
         const retEl = card.querySelector('.js-retention');
         if (retEl) retEl.textContent = timing.retentionText;
@@ -1886,8 +1985,7 @@
         const item = state.weeklySchedule.find((s) => s.id === sid);
         if (!item) continue;
         const timing = describeWeeklyClass(item, nowMs);
-        const cdEl = card.querySelector('.js-sched-countdown');
-        if (cdEl) cdEl.textContent = timing.countdown;
+        syncCardLcdDisplay(card, timing, nowMs, '.js-sched-countdown');
         const lblEl = card.querySelector('.js-sched-label');
         if (lblEl) lblEl.textContent = timing.urgencyLabel;
         const pill = card.querySelector('.urgency-pill');

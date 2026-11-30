@@ -7,6 +7,7 @@
   const MIN_MS = 60 * 1000;
   const PAST_DUE_WINDOW_MS = 5 * DAY_MS;
   const WEEK_MS = 7 * DAY_MS;
+  const RECENT_FILE_WINDOW_MS = 7 * DAY_MS;
 
   // Static course final exams (fixed official schedule, never overwritten by LMS sync)
   const STATIC_FINAL_EXAMS = [
@@ -64,14 +65,95 @@
     endMs: Date.parse(item.end_iso),
   }));
 
+  // Static weekly class schedule (Term 1 1448/1449, Sunday–Wednesday 5:00–7:30 PM AST)
+  const STATIC_WEEKLY_SCHEDULE = [
+    {
+      id: 'sched-601-csc',
+      course_slug: '601-csc',
+      course_code: '601 CSC',
+      course_short_name: 'أساسيات الذكاء الاصطناعي',
+      course_full_name: 'أساسيات الذكاء الاصطناعي 601 CSC',
+      doctor: 'د. عماد الحربي',
+      section: '231',
+      credits: 3,
+      day_of_week: 0, // Sunday
+      day_name: 'Sunday',
+      start_hour: 17,
+      start_minute: 0,
+      end_hour: 19,
+      end_minute: 30,
+      time_range: '5:00 PM – 7:30 PM',
+      room: '1-4-1-17',
+      accent_index: 0,
+    },
+    {
+      id: 'sched-602-csc',
+      course_slug: '602-csc',
+      course_code: '602 CSC',
+      course_short_name: 'الرياضيات الحاسوبية',
+      course_full_name: 'الرياضيات الحاسوبية 602 CSC',
+      doctor: 'د. محمد زيشان عالم',
+      section: '227',
+      credits: 3,
+      day_of_week: 1, // Monday
+      day_name: 'Monday',
+      start_hour: 17,
+      start_minute: 0,
+      end_hour: 19,
+      end_minute: 30,
+      time_range: '5:00 PM – 7:30 PM',
+      room: '1-4-1-14',
+      accent_index: 1,
+    },
+    {
+      id: 'sched-605-csc',
+      course_slug: '605-csc',
+      course_code: '605 CSC',
+      course_short_name: 'البرمجة المتقدمة وإطارات برمجة',
+      course_full_name: 'البرمجة المتقدمة وإطارات برمجة 605 CSC',
+      doctor: 'د. أحمد مباركي',
+      section: '228',
+      credits: 3,
+      day_of_week: 2, // Tuesday
+      day_name: 'Tuesday',
+      start_hour: 17,
+      start_minute: 0,
+      end_hour: 19,
+      end_minute: 30,
+      time_range: '5:00 PM – 7:30 PM',
+      room: '1-4-2-13',
+      accent_index: 2,
+    },
+    {
+      id: 'sched-608-csc',
+      course_slug: '608-csc',
+      course_code: '608 CSC',
+      course_short_name: 'طرق بحث',
+      course_full_name: 'طرق بحث 608 CSC',
+      doctor: 'د. محمد الوكيل',
+      section: '229',
+      credits: 3,
+      day_of_week: 3, // Wednesday
+      day_name: 'Wednesday',
+      start_hour: 17,
+      start_minute: 0,
+      end_hour: 19,
+      end_minute: 30,
+      time_range: '5:00 PM – 7:30 PM',
+      room: '1-4-2-18',
+      accent_index: 3,
+    },
+  ];
+
   const state = {
-    activeView: 'deadlines', // 'deadlines' | 'announcements' | 'final-exams' | 'files'
+    activeView: 'deadlines', // 'deadlines' | 'announcements' | 'final-exams' | 'files' | 'schedule'
     viewMenuOpen: false,
     courses: [],
     deadlines: [],
     announcements: [],
     fileTrees: [],
     finalExams: STATIC_FINAL_EXAMS,
+    weeklySchedule: STATIC_WEEKLY_SCHEDULE,
     deadlinesGeneratedAt: null,
     announcementsGeneratedAt: null,
     filesGeneratedAt: null,
@@ -81,6 +163,7 @@
     filesError: null,
     selectedCourse: null, // null = All Courses
     showPastDue: true,
+    onlyRecentFiles: false,
     searchQuery: '',
     collapsedFolders: new Set(),
     openAnnouncementId: null,
@@ -96,6 +179,8 @@
     viewMenuList: document.getElementById('view-menu-list'),
     btnPastDue: document.getElementById('btn-past-due'),
     pastDueBtnCount: document.getElementById('past-due-btn-count'),
+    btnRecentFiles: document.getElementById('btn-recent-files'),
+    recentFilesBtnCount: document.getElementById('recent-files-btn-count'),
     btnTheme: document.getElementById('btn-theme'),
     themeIcon: document.getElementById('theme-icon'),
     themeLabel: document.getElementById('theme-label'),
@@ -135,6 +220,9 @@
     filesCountBadge: document.getElementById('files-count-badge'),
     filesGrid: document.getElementById('files-grid'),
     btnToggleFolders: document.getElementById('btn-toggle-folders'),
+    scheduleSection: document.getElementById('schedule-section'),
+    scheduleCountBadge: document.getElementById('schedule-count-badge'),
+    scheduleGrid: document.getElementById('schedule-grid'),
     emptyState: document.getElementById('empty-state'),
     emptyTitle: document.getElementById('empty-title'),
     emptyDesc: document.getElementById('empty-desc'),
@@ -229,6 +317,7 @@
     if (raw === 'announcements') return 'announcements';
     if (raw === 'final-exams' || raw === 'exams') return 'final-exams';
     if (raw === 'files') return 'files';
+    if (raw === 'schedule') return 'schedule';
     return 'deadlines';
   }
 
@@ -242,20 +331,25 @@
     const isAnn = state.activeView === 'announcements';
     const isExams = state.activeView === 'final-exams';
     const isFiles = state.activeView === 'files';
+    const isSchedule = state.activeView === 'schedule';
     els.viewMenuLabel.textContent = isAnn
       ? 'Announcements'
       : isExams
         ? 'Final Exams'
         : isFiles
           ? 'Files'
-          : 'Deadlines';
+          : isSchedule
+            ? 'Schedule'
+            : 'Deadlines';
     document.title = isAnn
       ? 'Course Announcements — LMS Board'
       : isExams
         ? 'Course Final Exams — LMS Board'
         : isFiles
           ? 'Course Files — LMS Board'
-          : 'Course Deadlines — LMS Board';
+          : isSchedule
+            ? 'Weekly Schedule — LMS Board'
+            : 'Course Deadlines — LMS Board';
 
     const options = els.viewMenuList.querySelectorAll('.title-dropdown-option');
     for (const opt of options) {
@@ -264,9 +358,12 @@
       opt.setAttribute('aria-selected', String(selected));
     }
 
-    // Hide past-due toggle outside Deadlines; keep Export .ics in Deadlines and Final Exams
-    els.btnPastDue.classList.toggle('is-hidden', isAnn || isExams || isFiles);
-    els.btnExportAll.classList.toggle('is-hidden', isAnn || isFiles);
+    // Hide past-due toggle outside Deadlines; show New (7d) only in Files; keep Export .ics in Deadlines and Final Exams
+    els.btnPastDue.classList.toggle('is-hidden', isAnn || isExams || isFiles || isSchedule);
+    if (els.btnRecentFiles) {
+      els.btnRecentFiles.classList.toggle('is-hidden', !isFiles);
+    }
+    els.btnExportAll.classList.toggle('is-hidden', isAnn || isFiles || isSchedule);
 
     // Update search prompt & telemetry labels
     if (isAnn) {
@@ -302,6 +399,17 @@
       els.statSub3.textContent = 'active';
       els.statWell2.classList.remove('lcd-well-warn');
       els.statWell2.classList.add('lcd-well-accent');
+    } else if (isSchedule) {
+      els.searchLabel.textContent = 'Filter weekly schedule by course, day, room, or instructor';
+      els.searchInput.placeholder = 'Filter schedule by course, day, room, or instructor…';
+      els.statLabel1.textContent = 'CLASSES';
+      els.statSub1.textContent = 'weekly';
+      els.statLabel2.textContent = 'TODAY';
+      els.statSub2.textContent = 'sessions';
+      els.statLabel3.textContent = 'CREDITS';
+      els.statSub3.textContent = 'hours';
+      els.statWell2.classList.remove('lcd-well-warn');
+      els.statWell2.classList.add('lcd-well-accent');
     } else {
       els.searchLabel.textContent = 'Filter deadlines by title, course, or instructor';
       els.searchInput.placeholder = 'Filter by task, course code, or instructor…';
@@ -326,7 +434,9 @@
           ? 'final-exams'
           : view === 'files'
             ? 'files'
-            : 'deadlines';
+            : view === 'schedule'
+              ? 'schedule'
+              : 'deadlines';
     state.activeView = next;
     setViewMenuOpen(false);
     syncViewChrome();
@@ -338,7 +448,9 @@
             ? '#final-exams'
             : next === 'files'
               ? '#files'
-              : '#deadlines';
+              : next === 'schedule'
+                ? '#schedule'
+                : '#deadlines';
       if (window.location.hash !== desiredHash) {
         try {
           window.history.replaceState(null, '', desiredHash);
@@ -419,11 +531,19 @@
     const isAnn = state.activeView === 'announcements';
     const isExams = state.activeView === 'final-exams';
     const isFiles = state.activeView === 'files';
+    const isSchedule = state.activeView === 'schedule';
     if (isExams) {
       els.syncStatus.classList.remove('is-error');
       els.syncText.textContent = 'Fixed schedule';
       els.footerSyncMeta.textContent =
         'Official final exam schedule · 16:30 – 18:30 AST · الدراسات العليا - طلاب';
+      return;
+    }
+    if (isSchedule) {
+      els.syncStatus.classList.remove('is-error');
+      els.syncText.textContent = 'Term 1 · 1448/1449';
+      els.footerSyncMeta.textContent =
+        'Weekly class timetable · Sun–Wed · 5:00 PM – 7:30 PM AST';
       return;
     }
 
@@ -547,7 +667,11 @@
 
   function matchesAnnouncementSearch(item, query) {
     if (!query) return true;
-    const attText = Array.isArray(item.attachments) ? item.attachments.join(' ') : '';
+    const attText = Array.isArray(item.attachments)
+      ? item.attachments
+          .map((att) => (typeof att === 'string' ? att : (att && att.name) || ''))
+          .join(' ')
+      : '';
     const haystack = `${item.title} ${item.body} ${item.course_code} ${item.course_short_name} ${item.course_full_name} ${item.doctor} ${attText}`.toLowerCase();
     return haystack.includes(query);
   }
@@ -754,16 +878,36 @@
       .join('');
 
     const attBadges = (item.attachments || [])
-      .map(
-        (fname) => `
+      .map((att) => {
+        const fname = typeof att === 'string' ? att : (att && att.name) || '';
+        const rawUrl = att && typeof att === 'object' ? att.url : '';
+        if (!fname) return '';
+        const safeUrl = rawUrl ? buildLmsFileDownloadUrl(rawUrl) : '';
+        if (safeUrl) {
+          return `
+            <a
+              class="squishy-btn ann-attachment-link"
+              href="${escapeHtml(safeUrl)}"
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Download from Blackboard: ${escapeHtml(fname)}"
+            >
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>
+              </svg>
+              <span class="ann-attachment-text" dir="auto">${escapeHtml(fname)}</span>
+            </a>
+          `;
+        }
+        return `
           <span class="ann-attachment-pill" title="Attachment on Blackboard: ${escapeHtml(fname)}">
             <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>
             </svg>
             <span class="ann-attachment-text" dir="auto">${escapeHtml(fname)}</span>
           </span>
-        `
-      )
+        `;
+      })
       .join('');
 
     return `${linkChips}${attBadges}`;
@@ -912,6 +1056,10 @@
     els.examsGrid.innerHTML = '';
     els.filesSection.classList.add('is-hidden');
     els.filesGrid.innerHTML = '';
+    if (els.scheduleSection) {
+      els.scheduleSection.classList.add('is-hidden');
+      els.scheduleGrid.innerHTML = '';
+    }
 
     if (state.deadlinesError) {
       els.upcomingSection.classList.add('is-hidden');
@@ -1005,6 +1153,10 @@
     els.examsGrid.innerHTML = '';
     els.filesSection.classList.add('is-hidden');
     els.filesGrid.innerHTML = '';
+    if (els.scheduleSection) {
+      els.scheduleSection.classList.add('is-hidden');
+      els.scheduleGrid.innerHTML = '';
+    }
 
     if (state.announcementsError) {
       els.announcementsSection.classList.add('is-hidden');
@@ -1130,6 +1282,10 @@
     els.announcementsGrid.innerHTML = '';
     els.filesSection.classList.add('is-hidden');
     els.filesGrid.innerHTML = '';
+    if (els.scheduleSection) {
+      els.scheduleSection.classList.add('is-hidden');
+      els.scheduleGrid.innerHTML = '';
+    }
     els.errorState.classList.add('is-hidden');
 
     const nowMs = Date.now();
@@ -1180,32 +1336,57 @@
     return 'FILE';
   }
 
-  function countTreeStats(nodes) {
+  function isRecentFile(node, nowMs) {
+    if (!node || !node.modified_iso) return false;
+    const ms = Date.parse(node.modified_iso);
+    if (Number.isNaN(ms)) return false;
+    const age = nowMs - ms;
+    return age >= -DAY_MS && age <= RECENT_FILE_WINDOW_MS;
+  }
+
+  function formatFileModifiedChip(isoStr) {
+    if (!isoStr) return { shortText: '', fullText: '' };
+    const ms = Date.parse(isoStr);
+    if (Number.isNaN(ms)) return { shortText: '', fullText: '' };
+    const shortText = new Intl.DateTimeFormat('en-US', {
+      timeZone: AST_TIMEZONE,
+      month: 'short',
+      day: 'numeric',
+    }).format(new Date(ms));
+    return {
+      shortText,
+      fullText: formatAstTimestamp(ms),
+    };
+  }
+
+  function countTreeStats(nodes, nowMs = Date.now()) {
     let files = 0;
     let folders = 0;
+    let recent = 0;
     for (const node of nodes || []) {
       if (!node) continue;
       if (node.type === 'folder') {
-        const sub = countTreeStats(node.children || []);
+        const sub = countTreeStats(node.children || [], nowMs);
         files += sub.files;
         folders += 1 + sub.folders;
+        recent += sub.recent;
       } else if (node.type === 'file' && isSafeHttpUrl(node.url)) {
         files += 1;
+        if (isRecentFile(node, nowMs)) recent += 1;
       }
     }
-    return { files, folders };
+    return { files, folders, recent };
   }
 
-  function filterFileTreeNodes(nodes, query) {
-    if (!query) return nodes || [];
+  function filterFileTreeNodes(nodes, query, onlyRecent = false, nowMs = Date.now()) {
+    if (!query && !onlyRecent) return nodes || [];
     const out = [];
     for (const node of nodes || []) {
       if (!node) continue;
       if (node.type === 'folder') {
-        const nameMatches = String(node.name || '').toLowerCase().includes(query);
-        const filteredChildren = nameMatches
-          ? node.children || []
-          : filterFileTreeNodes(node.children || [], query);
+        const nameMatches = Boolean(query) && String(node.name || '').toLowerCase().includes(query);
+        const childQuery = nameMatches ? '' : query;
+        const filteredChildren = filterFileTreeNodes(node.children || [], childQuery, onlyRecent, nowMs);
         if (filteredChildren.length > 0) {
           out.push({
             ...node,
@@ -1213,7 +1394,9 @@
           });
         }
       } else if (node.type === 'file' && isSafeHttpUrl(node.url)) {
-        if (String(node.name || '').toLowerCase().includes(query)) {
+        const matchesQuery = !query || String(node.name || '').toLowerCase().includes(query);
+        const matchesRecent = !onlyRecent || isRecentFile(node, nowMs);
+        if (matchesQuery && matchesRecent) {
           out.push(node);
         }
       }
@@ -1254,14 +1437,14 @@
     return clean;
   }
 
-  function renderFileTreeNodesHtml(nodes, prefix, forceExpand) {
+  function renderFileTreeNodesHtml(nodes, prefix, forceExpand, nowMs) {
     const rows = [];
     (nodes || []).forEach((node, idx) => {
       if (!node) return;
       if (node.type === 'folder') {
         const fkey = `${prefix}/${idx}`;
         const isCollapsed = !forceExpand && state.collapsedFolders.has(fkey);
-        const stats = countTreeStats(node.children || []);
+        const stats = countTreeStats(node.children || [], nowMs);
         rows.push(`
           <li class="file-tree-branch${isCollapsed ? ' is-collapsed' : ''}">
             <button
@@ -1280,18 +1463,28 @@
               <span class="file-folder-count">${stats.files}</span>
             </button>
             <ul class="file-tree-children">
-              ${renderFileTreeNodesHtml(node.children || [], fkey, forceExpand)}
+              ${renderFileTreeNodesHtml(node.children || [], fkey, forceExpand, nowMs)}
             </ul>
           </li>
         `);
       } else if (node.type === 'file' && isSafeHttpUrl(node.url)) {
         const fileUrl = buildLmsFileDownloadUrl(node.url);
         const extLabel = getFileExtBadge(node.name);
+        const recent = isRecentFile(node, nowMs);
+        const dateChip = formatFileModifiedChip(node.modified_iso);
+        const badgesHtml =
+          recent || dateChip.shortText
+            ? `<span class="file-leaf-badges">
+                ${recent ? '<span class="file-new-badge" title="Uploaded within the last 7 days">NEW</span>' : ''}
+                ${dateChip.shortText ? `<span class="file-date-chip" title="${escapeHtml(dateChip.fullText)}">${escapeHtml(dateChip.shortText)}</span>` : ''}
+              </span>`
+            : '';
         rows.push(`
           <li class="file-leaf-row">
             <div class="file-leaf-meta">
               <span class="file-ext-badge">${escapeHtml(extLabel)}</span>
               <span class="file-leaf-name" dir="auto">${escapeHtml(node.name)}</span>
+              ${badgesHtml}
             </div>
             <a
               class="squishy-btn card-lms-link file-download-btn"
@@ -1314,9 +1507,9 @@
     return rows.join('');
   }
 
-  function renderFileCourseCardHtml(courseTree, forceExpand, staggerIndex) {
+  function renderFileCourseCardHtml(courseTree, forceExpand, staggerIndex, nowMs) {
     const accentClass = `accent-${courseTree.accent_index % 6}`;
-    const stats = countTreeStats(courseTree.items || []);
+    const stats = countTreeStats(courseTree.items || [], nowMs);
     return `
       <section class="file-course-card ${accentClass}" style="--stagger: ${Math.min(staggerIndex, 10)}">
         <div class="card-top-row">
@@ -1332,7 +1525,7 @@
 
         <div class="file-tree-well">
           <ul class="file-tree-list">
-            ${renderFileTreeNodesHtml(courseTree.items || [], courseTree.course_slug, forceExpand)}
+            ${renderFileTreeNodesHtml(courseTree.items || [], courseTree.course_slug, forceExpand, nowMs)}
           </ul>
         </div>
 
@@ -1353,6 +1546,10 @@
     els.announcementsGrid.innerHTML = '';
     els.examsSection.classList.add('is-hidden');
     els.examsGrid.innerHTML = '';
+    if (els.scheduleSection) {
+      els.scheduleSection.classList.add('is-hidden');
+      els.scheduleGrid.innerHTML = '';
+    }
 
     if (state.filesError) {
       els.filesSection.classList.add('is-hidden');
@@ -1365,16 +1562,25 @@
     }
 
     els.errorState.classList.add('is-hidden');
+    const nowMs = Date.now();
     const query = state.searchQuery.trim().toLowerCase();
-    const forceExpand = Boolean(query);
+    const forceExpand = Boolean(query || state.onlyRecentFiles);
 
+    let allRecentCount = 0;
     const queryMatchedTrees = [];
     const chipCountItems = [];
     for (const ct of state.fileTrees) {
+      const courseStats = countTreeStats(ct.items || [], nowMs);
+      allRecentCount += courseStats.recent;
       const courseText = `${ct.course_code} ${ct.course_short_name} ${ct.course_full_name} ${ct.doctor}`.toLowerCase();
       const courseMatches = Boolean(query) && courseText.includes(query);
-      const matchedItems = courseMatches ? ct.items || [] : filterFileTreeNodes(ct.items || [], query);
-      const stats = countTreeStats(matchedItems);
+      const matchedItems = filterFileTreeNodes(
+        ct.items || [],
+        courseMatches ? '' : query,
+        state.onlyRecentFiles,
+        nowMs
+      );
+      const stats = countTreeStats(matchedItems, nowMs);
       if (stats.files > 0) {
         queryMatchedTrees.push({
           ...ct,
@@ -1385,6 +1591,10 @@
           chipCountItems.push({ course_slug: ct.course_slug });
         }
       }
+    }
+
+    if (els.recentFilesBtnCount) {
+      els.recentFilesBtnCount.textContent = String(allRecentCount);
     }
 
     renderCourseChips(chipCountItems);
@@ -1415,19 +1625,191 @@
       els.filesSection.classList.remove('is-hidden');
       els.filesCountBadge.textContent = `${totalFiles} file${totalFiles === 1 ? '' : 's'}`;
       els.filesGrid.innerHTML = filteredTrees
-        .map((ct, idx) => renderFileCourseCardHtml(ct, forceExpand, idx))
+        .map((ct, idx) => renderFileCourseCardHtml(ct, forceExpand, idx, nowMs))
         .join('');
       els.emptyState.classList.add('is-hidden');
     } else {
       els.filesSection.classList.add('is-hidden');
       els.filesGrid.innerHTML = '';
-      const hasFilters = Boolean(state.selectedCourse || query);
+      const hasFilters = Boolean(state.selectedCourse || query || state.onlyRecentFiles);
       els.emptyState.classList.remove('is-hidden');
       els.emptyTitle.textContent = 'No matching course files';
       els.btnResetFilters.classList.toggle('is-hidden', !hasFilters);
+      els.emptyDesc.textContent = state.onlyRecentFiles
+        ? 'No files were uploaded in the last 7 days for this selection.'
+        : hasFilters
+          ? 'No Blackboard files match the selected course or search filter.'
+          : 'No course files are currently synced from Blackboard.';
+    }
+  }
+
+  function describeWeeklyClass(item, nowMs) {
+    // AST is UTC+3 year-round (no DST)
+    const AST_OFFSET_MS = 3 * HOUR_MS;
+    const astNow = new Date(nowMs + AST_OFFSET_MS);
+    const todayDow = astNow.getUTCDay();
+    const startSec = item.start_hour * 3600 + item.start_minute * 60;
+    const endSec = item.end_hour * 3600 + item.end_minute * 60;
+    const nowSec =
+      astNow.getUTCHours() * 3600 + astNow.getUTCMinutes() * 60 + astNow.getUTCSeconds();
+
+    let dayDiff = (item.day_of_week - todayDow + 7) % 7;
+    if (dayDiff === 0 && nowSec < endSec) {
+      if (nowSec >= startSec) {
+        const remSec = endSec - nowSec;
+        const h = Math.floor(remSec / 3600);
+        const m = Math.floor((remSec % 3600) / 60);
+        const s = remSec % 60;
+        return {
+          isToday: true,
+          inClass: true,
+          sortMs: 0,
+          countdown: `Ends in ${pad2(h)}:${pad2(m)}:${pad2(s)}`,
+          urgencyClass: 'urgency-normal',
+          urgencyLabel: 'In Class',
+        };
+      }
+      const remSec = startSec - nowSec;
+      const h = Math.floor(remSec / 3600);
+      const m = Math.floor((remSec % 3600) / 60);
+      const s = remSec % 60;
+      return {
+        isToday: true,
+        inClass: false,
+        sortMs: remSec * 1000,
+        countdown: `Today · ${pad2(h)}:${pad2(m)}:${pad2(s)}`,
+        urgencyClass: 'urgency-soon',
+        urgencyLabel: 'Today',
+      };
+    }
+
+    if (dayDiff === 0) {
+      dayDiff = 7;
+    }
+    const secUntilStart = dayDiff * 86400 + (startSec - nowSec);
+    const d = Math.floor(secUntilStart / 86400);
+    const h = Math.floor((secUntilStart % 86400) / 3600);
+    const m = Math.floor((secUntilStart % 3600) / 60);
+    const countdown =
+      d === 0
+        ? `Starts in ${pad2(h)}:${pad2(m)}:${pad2(secUntilStart % 60)}`
+        : `In ${d}d ${h}h`;
+    return {
+      isToday: false,
+      inClass: false,
+      sortMs: secUntilStart * 1000,
+      countdown,
+      urgencyClass: dayDiff === 1 ? 'urgency-soon' : 'urgency-normal',
+      urgencyLabel: dayDiff === 1 ? 'Tomorrow' : item.day_name,
+    };
+  }
+
+  function matchesScheduleSearch(item, query) {
+    if (!query) return true;
+    const haystack = [
+      item.course_code,
+      item.course_short_name,
+      item.course_full_name,
+      item.doctor,
+      item.day_name,
+      item.room,
+      item.section,
+      item.time_range,
+    ]
+      .join(' ')
+      .toLowerCase();
+    return haystack.includes(query);
+  }
+
+  function renderScheduleCardHtml(item, nowMs, staggerIndex) {
+    const timing = describeWeeklyClass(item, nowMs);
+    const accentClass = `accent-${item.accent_index % 6}`;
+    return `
+      <article
+        class="deadline-card schedule-card ${accentClass}"
+        style="--stagger: ${Math.min(staggerIndex, 10)}"
+        data-schedule-id="${escapeHtml(item.id)}"
+      >
+        <div class="card-top-row">
+          <div class="course-tag">
+            <span class="course-bar" aria-hidden="true"></span>
+            <div class="course-meta-text">
+              <span class="course-code-inline">${escapeHtml(item.course_code)}</span>
+              <span class="course-short-inline" dir="auto">${escapeHtml(item.course_short_name)}</span>
+            </div>
+          </div>
+          <span class="urgency-pill ${timing.urgencyClass}">
+            <span class="urgency-dot" aria-hidden="true"></span>
+            <span class="js-sched-label">${escapeHtml(timing.urgencyLabel)}</span>
+          </span>
+        </div>
+
+        <h3 class="card-title" dir="auto">${escapeHtml(item.day_name)}</h3>
+
+        <div class="card-lcd">
+          <div class="lcd-countdown-row">
+            <span class="lcd-countdown js-sched-countdown">${escapeHtml(timing.countdown)}</span>
+            <span class="lcd-retention">Room ${escapeHtml(item.room)}</span>
+          </div>
+          <div class="lcd-datetime">${escapeHtml(item.time_range)} AST</div>
+        </div>
+
+        <div class="card-footer-row">
+          <span class="doctor-label" dir="auto">${escapeHtml(item.doctor)}</span>
+          <span class="ann-date-full">Section ${escapeHtml(item.section)} · ${item.credits}h</span>
+        </div>
+      </article>
+    `;
+  }
+
+  function renderScheduleView() {
+    els.upcomingSection.classList.add('is-hidden');
+    els.upcomingGrid.innerHTML = '';
+    els.pastSection.classList.add('is-hidden');
+    els.pastGrid.innerHTML = '';
+    els.announcementsSection.classList.add('is-hidden');
+    els.announcementsGrid.innerHTML = '';
+    els.examsSection.classList.add('is-hidden');
+    els.examsGrid.innerHTML = '';
+    els.filesSection.classList.add('is-hidden');
+    els.filesGrid.innerHTML = '';
+    els.errorState.classList.add('is-hidden');
+
+    const nowMs = Date.now();
+    const query = state.searchQuery.trim().toLowerCase();
+    const queryMatched = state.weeklySchedule.filter((item) => matchesScheduleSearch(item, query));
+    renderCourseChips(queryMatched);
+
+    const filtered = queryMatched
+      .filter((item) => !state.selectedCourse || item.course_slug === state.selectedCourse)
+      .map((item) => ({ item, timing: describeWeeklyClass(item, nowMs) }))
+      .sort((a, b) => a.timing.sortMs - b.timing.sortMs)
+      .map((entry) => entry.item);
+
+    const todayCount = filtered.filter((item) => describeWeeklyClass(item, nowMs).isToday).length;
+    const totalCredits = filtered.reduce((acc, item) => acc + (item.credits || 0), 0);
+
+    els.statUpcoming.textContent = String(filtered.length);
+    els.statSoon.textContent = String(todayCount);
+    els.statPast.textContent = String(totalCredits);
+
+    if (filtered.length > 0) {
+      els.scheduleSection.classList.remove('is-hidden');
+      els.scheduleCountBadge.textContent = `${filtered.length} class${filtered.length === 1 ? '' : 'es'}`;
+      els.scheduleGrid.innerHTML = filtered
+        .map((item, idx) => renderScheduleCardHtml(item, nowMs, idx))
+        .join('');
+      els.emptyState.classList.add('is-hidden');
+    } else {
+      els.scheduleSection.classList.add('is-hidden');
+      els.scheduleGrid.innerHTML = '';
+      const hasFilters = Boolean(state.selectedCourse || query);
+      els.emptyState.classList.remove('is-hidden');
+      els.emptyTitle.textContent = 'No matching classes';
+      els.btnResetFilters.classList.toggle('is-hidden', !hasFilters);
       els.emptyDesc.textContent = hasFilters
-        ? 'No Blackboard files match the selected course or search filter.'
-        : 'No course files are currently synced from Blackboard.';
+        ? 'No scheduled classes match the selected course or search filter.'
+        : 'No weekly classes are configured.';
     }
   }
 
@@ -1439,6 +1821,8 @@
       renderFinalExamsView();
     } else if (state.activeView === 'files') {
       renderFilesView();
+    } else if (state.activeView === 'schedule') {
+      renderScheduleView();
     } else {
       renderDeadlinesView();
     }
@@ -1485,6 +1869,23 @@
       if (needsStructuralReflow) {
         renderAll();
         return;
+      }
+    } else if (state.activeView === 'schedule') {
+      const nowMs = Date.now();
+      const cards = document.querySelectorAll('.schedule-card');
+      for (const card of cards) {
+        const sid = card.dataset.scheduleId;
+        const item = state.weeklySchedule.find((s) => s.id === sid);
+        if (!item) continue;
+        const timing = describeWeeklyClass(item, nowMs);
+        const cdEl = card.querySelector('.js-sched-countdown');
+        if (cdEl) cdEl.textContent = timing.countdown;
+        const lblEl = card.querySelector('.js-sched-label');
+        if (lblEl) lblEl.textContent = timing.urgencyLabel;
+        const pill = card.querySelector('.urgency-pill');
+        if (pill && !pill.classList.contains(timing.urgencyClass)) {
+          pill.className = `urgency-pill ${timing.urgencyClass}`;
+        }
       }
     }
 
@@ -1677,6 +2078,15 @@
       renderAll();
     });
 
+    if (els.btnRecentFiles) {
+      els.btnRecentFiles.addEventListener('click', () => {
+        state.onlyRecentFiles = !state.onlyRecentFiles;
+        els.btnRecentFiles.classList.toggle('is-active', state.onlyRecentFiles);
+        els.btnRecentFiles.setAttribute('aria-pressed', String(state.onlyRecentFiles));
+        renderAll();
+      });
+    }
+
     els.btnTheme.addEventListener('click', () => {
       const current = document.documentElement.getAttribute('data-theme');
       applyTheme(current === 'dark' ? 'light' : 'dark');
@@ -1724,9 +2134,14 @@
       state.selectedCourse = null;
       state.searchQuery = '';
       state.showPastDue = true;
+      state.onlyRecentFiles = false;
       els.searchInput.value = '';
       els.btnPastDue.classList.add('is-active');
       els.btnPastDue.setAttribute('aria-pressed', 'true');
+      if (els.btnRecentFiles) {
+        els.btnRecentFiles.classList.remove('is-active');
+        els.btnRecentFiles.setAttribute('aria-pressed', 'false');
+      }
       renderAll();
     });
 

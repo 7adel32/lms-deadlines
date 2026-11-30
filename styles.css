@@ -1402,6 +1402,12 @@ body.modal-open {
   max-width: 28ch;
 }
 
+.ann-modal-dialog .ann-attachment-text {
+  max-width: 100%;
+  white-space: normal;
+  word-break: break-word;
+}
+
 .ann-attachment-pill {
   display: inline-flex;
   align-items: center;
@@ -1415,6 +1421,18 @@ body.modal-open {
   box-shadow: var(--lcd-shadow);
   padding: 5px 9px;
   border-radius: 9px;
+  max-width: 100%;
+}
+
+.squishy-btn.ann-attachment-link {
+  --sq: 12px;
+  padding: 5px 10px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  font-weight: 700;
+  border-radius: 9px;
+  text-decoration: none;
+  color: var(--card-accent, var(--c0));
   max-width: 100%;
 }
 
@@ -1752,6 +1770,38 @@ html[data-theme="dark"] .file-folder-count {
   font-weight: 600;
   color: var(--lcd-ink);
   word-break: break-word;
+}
+
+.file-leaf-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.file-new-badge {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--led-live) 16%, var(--key-face));
+  color: #047857;
+  border: 1px solid color-mix(in srgb, var(--led-live) 45%, transparent);
+}
+
+html[data-theme="dark"] .file-new-badge {
+  color: #34d399;
+}
+
+.file-date-chip {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--ink-subtle);
+  white-space: nowrap;
 }
 
 .squishy-btn.card-lms-link.file-download-btn {

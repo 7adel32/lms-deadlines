@@ -5,8 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Live public course deadlines and lecturer announcements board auto-synced from Hermes LMS with zero submission status or grade exposure.">
   <meta name="theme-color" content="#ece9e4">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="LMS Board">
   <title>Course Deadlines — LMS Board</title>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="manifest" href="./manifest.json">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -22,7 +27,7 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="./styles.css?v=14">
+  <link rel="stylesheet" href="./styles.css?v=15">
 </head>
 <body>
   <div class="chassis">
@@ -93,6 +98,16 @@
                   <span class="option-led" aria-hidden="true"></span>
                   <span>Files</span>
                 </button>
+                <button
+                  type="button"
+                  class="squishy-btn title-dropdown-option"
+                  role="option"
+                  aria-selected="false"
+                  data-view="schedule"
+                >
+                  <span class="option-led" aria-hidden="true"></span>
+                  <span>Schedule</span>
+                </button>
               </div>
             </span>
           </h1>
@@ -111,6 +126,18 @@
           <span class="btn-led" aria-hidden="true"></span>
           <span class="btn-label">Past Due (5d)</span>
           <span class="btn-count" id="past-due-btn-count">0</span>
+        </button>
+
+        <button
+          type="button"
+          class="squishy-btn toolbar-btn is-hidden"
+          id="btn-recent-files"
+          aria-pressed="false"
+          title="Show only files uploaded in the last 7 days"
+        >
+          <span class="btn-led" aria-hidden="true"></span>
+          <span class="btn-label">New (7d)</span>
+          <span class="btn-count" id="recent-files-btn-count">0</span>
         </button>
 
         <button
@@ -281,6 +308,18 @@
         <div class="files-courses-stack" id="files-grid"></div>
       </section>
 
+      <!-- Weekly Class Schedule Section -->
+      <section class="feed-section is-hidden" id="schedule-section" aria-labelledby="schedule-heading">
+        <div class="feed-header">
+          <h2 class="feed-heading" id="schedule-heading">
+            <span class="heading-led heading-led-live" aria-hidden="true"></span>
+            Weekly Class Schedule
+          </h2>
+          <span class="feed-badge" id="schedule-count-badge">4 classes</span>
+        </div>
+        <div class="cards-grid" id="schedule-grid"></div>
+      </section>
+
       <!-- Empty Filter Result State -->
       <div class="empty-well is-hidden" id="empty-state">
         <div class="empty-title" id="empty-title">No matching deadlines</div>
@@ -339,6 +378,6 @@
     </div>
   </div>
 
-  <script src="./app.js?v=16" defer></script>
+  <script src="./app.js?v=18" defer></script>
 </body>
 </html>

@@ -199,6 +199,9 @@
     searchLabel: document.getElementById('search-label'),
     searchInput: document.getElementById('search-input'),
     btnClearSearch: document.getElementById('btn-clear-search'),
+    filterDeck: document.getElementById('filter-deck'),
+    btnToggleFilters: document.getElementById('btn-toggle-filters'),
+    filterActiveSummary: document.getElementById('filter-active-summary'),
     courseRack: document.getElementById('course-rack'),
     loadingState: document.getElementById('loading-state'),
     errorState: document.getElementById('error-state'),
@@ -876,6 +879,15 @@
     }
 
     els.courseRack.innerHTML = chips.join('');
+
+    if (els.filterActiveSummary) {
+      const activeCourse = state.selectedCourse
+        ? state.courses.find((c) => c.slug === state.selectedCourse)
+        : null;
+      els.filterActiveSummary.textContent = activeCourse
+        ? `${activeCourse.code} (${countBySlug.get(activeCourse.slug) || 0})`
+        : `All Courses (${totalCount})`;
+    }
   }
 
   function renderDeadlineCardHtml(item, nowMs, staggerIndex) {
@@ -2301,6 +2313,13 @@
     }
 
     // Course Filter Chip clicks (delegated)
+    if (els.btnToggleFilters && els.filterDeck) {
+      els.btnToggleFilters.addEventListener('click', () => {
+        const collapsed = els.filterDeck.classList.toggle('is-collapsed');
+        els.btnToggleFilters.setAttribute('aria-expanded', String(!collapsed));
+      });
+    }
+
     els.courseRack.addEventListener('click', (e) => {
       const chip = e.target.closest('.course-chip');
       if (!chip) return;

@@ -660,6 +660,66 @@ html[data-theme="dark"] .lcd-well-warn .lcd-value {
   box-shadow: var(--tray-shadow);
 }
 
+.filter-deck.is-collapsed {
+  padding: 10px 16px;
+}
+
+.filter-deck.is-collapsed .course-rack {
+  display: none;
+}
+
+.filter-deck-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.filter-deck-toggle:focus-visible {
+  outline: 2px solid var(--c0);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+.filter-toggle-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.filter-active-summary {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+  background: var(--lcd-bg);
+  border: 1px solid var(--lcd-border);
+  box-shadow: var(--lcd-shadow);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.filter-chevron {
+  color: var(--ink-subtle);
+  transform: rotate(180deg);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), color 0.16s ease;
+}
+
+.filter-deck.is-collapsed .filter-chevron {
+  transform: rotate(0deg);
+}
+
+.filter-deck-toggle:hover .filter-chevron {
+  color: var(--c0);
+}
+
 .section-cap-bar {
   display: flex;
   flex-wrap: wrap;

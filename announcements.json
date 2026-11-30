@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-11-30T21:38:21Z",
+  "generated_at": "2026-11-30T21:42:08Z",
   "courses": [
     {
       "slug": "601-csc",
@@ -101,8 +101,8 @@
       "attachments": []
     },
     {
-      "id": "6868125c778c",
-      "title": "The quiz will be postponed until after the break week, and it will take place…",
+      "id": "a2b748f77c3c",
+      "title": "The quiz will be postponed until after the break week, and it will take place alongside the project discussion.",
       "body": "The quiz will be postponed until after the break week, and it will take place alongside the project discussion.",
       "course_slug": "605-csc",
       "course_code": "605 CSC",
@@ -116,8 +116,8 @@
       "attachments": []
     },
     {
-      "id": "fb33f9816803",
-      "title": "Today’s lecture will be held online, as it will be a revision session. You can join…",
+      "id": "23aca96016de",
+      "title": "Today’s lecture will be held online, as it will be a revision session. You can join through Blackboard at 4:30 PM.",
       "body": "Dear all,\n\nToday’s lecture will be held online, as it will be a revision session. You can join through Blackboard at 4:30 PM.\n\nBest regards,\n\nDr. Emad Alharbi",
       "course_slug": "601-csc",
       "course_code": "601 CSC",
@@ -276,8 +276,8 @@
       ]
     },
     {
-      "id": "b940dd693940",
-      "title": "Please find attached the file assigning each student a topic from the Pandas…",
+      "id": "0df0646c160e",
+      "title": "Please find attached the file assigning each student a topic from the Pandas library. Review your assigned topic and prepare to explain it in our next lecture .",
       "body": "Dear students,\n\nPlease find attached the file assigning each student a topic from the Pandas library. Review your assigned topic and prepare to explain it in our next lecture .\n\nYour explanation should introduce the topic, describe the main commands,\n\nand include a practical Python example.\n\nBest wishes.",
       "course_slug": "605-csc",
       "course_code": "605 CSC",
@@ -290,13 +290,14 @@
       "links": [],
       "attachments": [
         {
-          "name": "Pandas_Topic_Assignments_Masters (1).xlsx"
+          "name": "Pandas_Topic_Assignments_Masters (1).xlsx",
+          "url": "https://lms.ut.edu.sa/bbcswebdav/internal/courses/481_CSC605_28262_1_228_18/messages/_87073_1/embedded/Pandas_Topic_Assignments_Masters (1).xlsx"
         }
       ]
     },
     {
-      "id": "46bfddc44258",
-      "title": "The exercises file has been uploaded. Please work through and solve the exercises…",
+      "id": "9ec23f307942",
+      "title": "The exercises file has been uploaded. Please work through and solve the exercises; note that these are for practice only and will not be graded.",
       "body": "The exercises file has been uploaded. Please work through and solve the exercises; note that these are for practice only and will not be graded.",
       "course_slug": "605-csc",
       "course_code": "605 CSC",
@@ -400,8 +401,8 @@
       "attachments": []
     },
     {
-      "id": "183253946cd5",
-      "title": "I have released the project2 and assigned the students who requested to work in…",
+      "id": "bbe2cf29603b",
+      "title": "I have released the project2 and assigned the students who requested to work in groups to their respective groups.",
       "body": "Dear all,\n\nI have released the project2 and assigned the students who requested to work in groups to their respective groups.\n\nIf you are working in a group, only  one submission per group  is required. Please do not submit the same project separately for each group member.\n\nIf you are not assigned to a group, you should complete and submit the project individually.\n\nDr. Emad Alharbi",
       "course_slug": "601-csc",
       "course_code": "601 CSC",
@@ -430,8 +431,8 @@
       "attachments": []
     },
     {
-      "id": "e41afb332cb1",
-      "title": "The University of Tabuk is working to strengthen its presence in global university…",
+      "id": "1f1ee3d96bf8",
+      "title": "The University of Tabuk is working to strengthen its presence in global university rankings, including the QS World University Rankings.",
       "body": "Dear all,\n\nThe University of Tabuk is working to strengthen its presence in global university rankings, including the QS World University Rankings.\n\nGraduate students who are currently employed and would like to support the University are kindly invited to complete the attached form and provide their employment information. This information may be used to support the University’s participation in QS-related surveys.\n\nYour participation will contribute to enhancing the University of Tabuk’s global standing and highlighting the impact of its students.\n\nhttps://docs.google.com/forms/d/e/1FAIpQLSeV6i-aWW0VnotJODlgk_D5QswB1s5mTlw7_YHpqq2fGLz3_g/viewform?usp=publish-editor",
       "course_slug": "601-csc",
       "course_code": "601 CSC",
@@ -460,8 +461,8 @@
       "attachments": []
     },
     {
-      "id": "074ef266495c",
-      "title": "This is a reminder regarding the midterm exam scheduled for next Saturday, from 1:00…",
+      "id": "f78212d144af",
+      "title": "This is a reminder regarding the midterm exam scheduled for next Saturday, from 1:00 PM to 3:00 PM, in the same lecture lab; the exam will be practical.",
       "body": "This is a reminder regarding the midterm exam scheduled for next Saturday, from 1:00 PM to 3:00 PM, in the same lecture lab; the exam will be practical.\n\nThere will be no lectures this week due to the exam; we will resume lectures on Tuesday, October 20th.\n\nSince department regulations require a unified exam, the test will cover only the \"Introduction\" topics, as other sections have not yet covered the \"NumPy\" topic.\n\nGood luck to everyone. Please send any inquiries to me via email.",
       "course_slug": "605-csc",
       "course_code": "605 CSC",
@@ -490,8 +491,8 @@
       "attachments": []
     },
     {
-      "id": "9b37d3a79f0c",
-      "title": "A practice test covering Python basics and the NumPy library has been uploaded to…",
+      "id": "fb676fb4d0c3",
+      "title": "A practice test covering Python basics and the NumPy library has been uploaded to Blackboard. This test is not necessarily similar to the midterm exam…",
       "body": "A practice test covering Python basics and the NumPy library has been uploaded to Blackboard. This test is not necessarily similar to the midterm exam questions; rather, it serves as practice for the question format.",
       "course_slug": "605-csc",
       "course_code": "605 CSC",
@@ -505,8 +506,8 @@
       "attachments": []
     },
     {
-      "id": "5c64b9817277",
-      "title": "The mid-term exam will be on Monday, 19-10-2026 at 5:00 PM. The mid-term exam will…",
+      "id": "9afd5db20f98",
+      "title": "The mid-term exam will be on Monday, 19-10-2026 at 5:00 PM. The mid-term exam will cover the first four lectures. Please find the mock exam attached.",
       "body": "Dear all,\n\nThe mid-term exam will be on Monday, 19-10-2026 at 5:00 PM. The mid-term exam will cover the first four lectures. Please find the mock exam attached.\n\nDr Emad Alharbi",
       "course_slug": "601-csc",
       "course_code": "601 CSC",
@@ -519,13 +520,14 @@
       "links": [],
       "attachments": [
         {
-          "name": "UT_exam_template_CSC601_term1_2026_2027_midterm_mock.pdf"
+          "name": "UT_exam_template_CSC601_term1_2026_2027_midterm_mock.pdf",
+          "url": "https://lms.ut.edu.sa/bbcswebdav/internal/courses/481_CSC601_28227_1_231_18/messages/_76138_1/embedded/UT_exam_template_CSC601_term1_2026_2027_midterm_mock.pdf"
         }
       ]
     },
     {
-      "id": "86d066206d30",
-      "title": "I have updated the Lecture 2 slides and made a small change to separate the feature…",
+      "id": "e2652a657da0",
+      "title": "I have updated the Lecture 2 slides and made a small change to separate the feature scaling examples. Please download the slides again.",
       "body": "Dear all,\n\nI have updated the Lecture 2 slides and made a small change to separate the feature scaling examples. Please download the slides again.\n\nDr. Emad Alharbi",
       "course_slug": "601-csc",
       "course_code": "601 CSC",
@@ -554,8 +556,8 @@
       "attachments": []
     },
     {
-      "id": "00378dc5716c",
-      "title": "I uploaded the English version of the dataset, “RentalIndicatorsTabuk_EN.xlsx,” to…",
+      "id": "ff8aec92dd17",
+      "title": "I uploaded the English version of the dataset, “RentalIndicatorsTabuk_EN.xlsx,” to the Blackboard for the project.",
       "body": "Dear all,\n\nI uploaded the English version of the dataset,  “RentalIndicatorsTabuk_EN.xlsx,”  to the Blackboard for the project.\n\nDr Emad Alharbi",
       "course_slug": "601-csc",
       "course_code": "601 CSC",

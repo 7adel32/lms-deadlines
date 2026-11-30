@@ -186,9 +186,6 @@
     themeLabel: document.getElementById('theme-label'),
     btnExportAll: document.getElementById('btn-export-all'),
     btnInstallApp: document.getElementById('btn-install-app'),
-    installModal: document.getElementById('install-modal'),
-    btnCloseInstallModal: document.getElementById('btn-close-install-modal'),
-    installModalSteps: document.getElementById('install-modal-steps'),
     statLabel1: document.getElementById('stat-label-1'),
     statLabel2: document.getElementById('stat-label-2'),
     statLabel3: document.getElementById('stat-label-3'),
@@ -2347,9 +2344,6 @@
       if (e.key === 'Escape' && state.openAnnouncementId) {
         e.preventDefault();
         closeAnnouncementModal();
-      } else if (e.key === 'Escape' && els.installModal && !els.installModal.classList.contains('is-hidden')) {
-        e.preventDefault();
-        closeInstallModal();
       }
     });
 
@@ -2370,55 +2364,10 @@
     );
   }
 
-  function isMobileDevice() {
-    const ua = navigator.userAgent || '';
-    const touchMac = navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
-    return /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || touchMac;
-  }
-
-  function isIosDevice() {
-    const ua = navigator.userAgent || '';
-    const touchMac = navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
-    return /iPhone|iPad|iPod/i.test(ua) || touchMac;
-  }
-
   function updateInstallButtonVisibility() {
     if (!els.btnInstallApp) return;
-    els.btnInstallApp.classList.toggle('is-hidden', isRunningStandalone());
-  }
-
-  function openInstallModal() {
-    if (!els.installModal || !els.installModalSteps) return;
-    const steps = isIosDevice()
-      ? [
-          'Tap the <strong>Share</strong> button (square with up arrow) in Safari.',
-          'Scroll down and tap <strong>Add to Home Screen</strong>.',
-          'Tap <strong>Add</strong> in the top-right corner.',
-        ]
-      : [
-          'Open your browser menu (<strong>⋮</strong> or <strong>⋯</strong>).',
-          'Tap <strong>Add to Home screen</strong> or <strong>Install app</strong>.',
-          'Confirm to pin <strong>LMS Board</strong> to your home screen.',
-        ];
-    els.installModalSteps.innerHTML = steps
-      .map(
-        (txt, i) => `
-          <div class="install-step-row">
-            <span class="install-step-num">${i + 1}</span>
-            <span>${txt}</span>
-          </div>
-        `
-      )
-      .join('');
-    els.installModal.classList.remove('is-hidden');
-    document.body.classList.add('modal-open');
-    els.btnCloseInstallModal?.focus();
-  }
-
-  function closeInstallModal() {
-    if (!els.installModal || els.installModal.classList.contains('is-hidden')) return;
-    els.installModal.classList.add('is-hidden');
-    document.body.classList.remove('modal-open');
+    const canPrompt = Boolean(deferredInstallPrompt) && !isRunningStandalone();
+    els.btnInstallApp.classList.toggle('is-hidden', !canPrompt);
   }
 
   function initPwaInstall() {
@@ -2435,32 +2384,23 @@
     window.addEventListener('appinstalled', () => {
       deferredInstallPrompt = null;
       updateInstallButtonVisibility();
-      closeInstallModal();
     });
 
     updateInstallButtonVisibility();
 
     if (els.btnInstallApp) {
       els.btnInstallApp.addEventListener('click', async () => {
-        if (deferredInstallPrompt) {
-          try {
-            deferredInstallPrompt.prompt();
-            const choice = await deferredInstallPrompt.userChoice;
-            if (choice && choice.outcome === 'accepted') {
-              deferredInstallPrompt = null;
-            }
-          } catch (err) {}
-          updateInstallButtonVisibility();
-          return;
-        }
-        openInstallModal();
+        if (!deferredInstallPrompt) return;
+        try {
+          await deferredInstallPrompt.prompt();
+          const choice = await deferredInstallPrompt.userChoice;
+          if (choice && choice.outcome === 'accepted') {
+            deferredInstallPrompt = null;
+          }
+        } catch (err) {}
+        updateInstallButtonVisibility();
       });
     }
-
-    els.btnCloseInstallModal?.addEventListener('click', closeInstallModal);
-    els.installModal?.addEventListener('click', (e) => {
-      if (e.target === els.installModal) closeInstallModal();
-    });
   }
 
   function init() {

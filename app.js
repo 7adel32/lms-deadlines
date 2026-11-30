@@ -1238,6 +1238,22 @@
     return keys;
   }
 
+  function buildLmsFileDownloadUrl(rawUrl) {
+    const clean = typeof rawUrl === 'string' ? rawUrl.trim() : '';
+    if (!isSafeHttpUrl(clean)) return '';
+    try {
+      const parsed = new URL(clean);
+      if (
+        parsed.hostname.toLowerCase() === 'lms.ut.edu.sa' &&
+        !parsed.pathname.toLowerCase().startsWith('/webapps/login')
+      ) {
+        const targetPath = `${parsed.pathname}${parsed.search}`;
+        return `${parsed.origin}/webapps/login/?new_loc=${encodeURIComponent(targetPath)}`;
+      }
+    } catch (e) {}
+    return clean;
+  }
+
   function renderFileTreeNodesHtml(nodes, prefix, forceExpand) {
     const rows = [];
     (nodes || []).forEach((node, idx) => {
@@ -1269,7 +1285,7 @@
           </li>
         `);
       } else if (node.type === 'file' && isSafeHttpUrl(node.url)) {
-        const fileUrl = node.url.trim();
+        const fileUrl = buildLmsFileDownloadUrl(node.url);
         const extLabel = getFileExtBadge(node.name);
         rows.push(`
           <li class="file-leaf-row">

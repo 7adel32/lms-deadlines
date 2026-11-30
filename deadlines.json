@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-11-29T10:39:06Z",
+  "generated_at": "2026-11-30T16:28:42Z",
   "past_due_retention_days": 5,
   "courses": [
     {
@@ -41,18 +41,6 @@
     }
   ],
   "deadlines": [
-    {
-      "id": "7526872552cd",
-      "title": "Paper 4 (30 Points)",
-      "course_slug": "608-csc",
-      "course_code": "608 CSC",
-      "course_short_name": "طرق بحث",
-      "course_full_name": "طرق بحث 608 CSC_شعبة(229)نظري",
-      "doctor": "د. محمد الوكيل",
-      "due_iso": "2026-11-25T16:24:00Z",
-      "accent_index": 3,
-      "lms_url": "https://lms.ut.edu.sa/ultra/courses/_203650_1/outline"
-    },
     {
       "id": "20e06a35b63b",
       "title": "Presentation and participation (10 Points)",

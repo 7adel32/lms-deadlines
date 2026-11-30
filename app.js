@@ -2384,12 +2384,7 @@
 
   function updateInstallButtonVisibility() {
     if (!els.btnInstallApp) return;
-    if (isRunningStandalone()) {
-      els.btnInstallApp.classList.add('is-hidden');
-      return;
-    }
-    const shouldShow = Boolean(deferredInstallPrompt) || isMobileDevice();
-    els.btnInstallApp.classList.toggle('is-hidden', !shouldShow);
+    els.btnInstallApp.classList.toggle('is-hidden', isRunningStandalone());
   }
 
   function openInstallModal() {

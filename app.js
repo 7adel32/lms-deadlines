@@ -1053,10 +1053,6 @@
               <span class="course-short-inline" dir="auto">${escapeHtml(item.course_short_name)}</span>
             </div>
           </div>
-          <span class="urgency-pill ${timing.urgencyClass}">
-            <span class="urgency-dot" aria-hidden="true"></span>
-            <span class="js-urgency-label">${timing.urgencyLabel}</span>
-          </span>
         </div>
 
         <h3 class="card-title" dir="auto">${escapeHtml(item.title)}</h3>
@@ -1064,14 +1060,13 @@
         <div class="card-lcd">
           <div class="lcd-countdown-row">
             <span class="lcd-countdown js-countdown">${escapeHtml(timing.countdown)}</span>
-            <span class="lcd-retention">${escapeHtml(item.hijri_date)} H</span>
+            <span class="lcd-retention">${escapeHtml(item.hijri_date)} HIJRI</span>
           </div>
           <div class="lcd-datetime">${escapeHtml(formattedDate)}</div>
         </div>
 
         <div class="card-footer-row">
           <span class="doctor-label" dir="auto">${escapeHtml(item.doctor || 'Course Instructor')}</span>
-          <span class="ann-date-full" dir="auto">${escapeHtml(item.location || '')}</span>
         </div>
       </article>
     `;

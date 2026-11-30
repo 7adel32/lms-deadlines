@@ -8,52 +8,69 @@
   const PAST_DUE_WINDOW_MS = 5 * DAY_MS;
   const WEEK_MS = 7 * DAY_MS;
 
-  // Static course final tests (preserved across automated deadlines.json syncs)
-  const STATIC_FINAL_TESTS = [
+  // Static course final exams (fixed official schedule, never overwritten by LMS sync)
+  const STATIC_FINAL_EXAMS = [
     {
-      id: 'final-test-605-csc',
-      title: 'Final Exams (16:30 – 18:30)',
+      id: 'final-exam-605-csc',
+      title: 'Final Exam',
       course_slug: '605-csc',
       course_code: '605 CSC',
       course_short_name: 'البرمجة المتقدمة وإطارات برمجة',
-      course_full_name: 'البرمجة المتقدمة وإطارات برمجة 605 CSC_شعبة(228)نظري',
+      course_full_name: 'البرمجة المتقدمة وإطارات برمجة 605 CSC',
       doctor: 'د. أحمد مباركي',
       due_iso: '2026-12-20T16:30:00+03:00',
+      end_iso: '2026-12-20T18:30:00+03:00',
+      hijri_date: '1448-07-11',
+      time_range: '16:30 – 18:30',
+      location: 'الدراسات العليا - طلاب',
       accent_index: 2,
       lms_url: '',
     },
     {
-      id: 'final-test-601-csc',
-      title: 'Final Exams (16:30 – 18:30)',
+      id: 'final-exam-601-csc',
+      title: 'Final Exam',
       course_slug: '601-csc',
       course_code: '601 CSC',
       course_short_name: 'أساسيات الذكاء الاصطناعي',
-      course_full_name: 'أساسيات الذكاء الاصطناعي 601 CSC_شعبة(231)نظري',
+      course_full_name: 'أساسيات الذكاء الاصطناعي 601 CSC',
       doctor: 'د. عماد الحربي',
       due_iso: '2026-12-23T16:30:00+03:00',
+      end_iso: '2026-12-23T18:30:00+03:00',
+      hijri_date: '1448-07-14',
+      time_range: '16:30 – 18:30',
+      location: 'الدراسات العليا - طلاب',
       accent_index: 0,
       lms_url: '',
     },
     {
-      id: 'final-test-602-csc',
-      title: 'Final Exams (16:30 – 18:30)',
+      id: 'final-exam-602-csc',
+      title: 'Final Exam',
       course_slug: '602-csc',
       course_code: '602 CSC',
       course_short_name: 'الرياضيات الحاسوبية',
-      course_full_name: 'الرياضيات الحاسوبية 602 CSC_شعبة(227)نظري',
+      course_full_name: 'الرياضيات الحاسوبية 602 CSC',
       doctor: 'د. محمد زيشان عالم',
       due_iso: '2026-12-27T16:30:00+03:00',
+      end_iso: '2026-12-27T18:30:00+03:00',
+      hijri_date: '1448-07-18',
+      time_range: '16:30 – 18:30',
+      location: 'الدراسات العليا - طلاب',
       accent_index: 1,
       lms_url: '',
     },
-  ];
+  ].map((item) => ({
+    ...item,
+    dueMs: Date.parse(item.due_iso),
+    endMs: Date.parse(item.end_iso),
+  }));
 
   const state = {
-    activeView: 'deadlines', // 'deadlines' | 'announcements'
+    activeView: 'deadlines', // 'deadlines' | 'announcements' | 'final-exams'
     viewMenuOpen: false,
     courses: [],
     deadlines: [],
     announcements: [],
+    finalExams: STATIC_FINAL_EXAMS,
     deadlinesGeneratedAt: null,
     announcementsGeneratedAt: null,
     deadlinesRetentionDays: 5,
@@ -107,6 +124,9 @@
     announcementsSection: document.getElementById('announcements-section'),
     announcementsCountBadge: document.getElementById('announcements-count-badge'),
     announcementsGrid: document.getElementById('announcements-grid'),
+    examsSection: document.getElementById('exams-section'),
+    examsCountBadge: document.getElementById('exams-count-badge'),
+    examsGrid: document.getElementById('exams-grid'),
     emptyState: document.getElementById('empty-state'),
     emptyTitle: document.getElementById('empty-title'),
     emptyDesc: document.getElementById('empty-desc'),
@@ -198,7 +218,9 @@
      ------------------------------------------------------------------------ */
   function parseViewFromHash() {
     const raw = (window.location.hash || '').replace(/^#/, '').trim().toLowerCase();
-    return raw === 'announcements' ? 'announcements' : 'deadlines';
+    if (raw === 'announcements') return 'announcements';
+    if (raw === 'final-exams' || raw === 'exams') return 'final-exams';
+    return 'deadlines';
   }
 
   function setViewMenuOpen(open) {
@@ -209,8 +231,13 @@
 
   function syncViewChrome() {
     const isAnn = state.activeView === 'announcements';
-    els.viewMenuLabel.textContent = isAnn ? 'Announcements' : 'Deadlines';
-    document.title = isAnn ? 'Course Announcements — LMS Board' : 'Course Deadlines — LMS Board';
+    const isExams = state.activeView === 'final-exams';
+    els.viewMenuLabel.textContent = isAnn ? 'Announcements' : isExams ? 'Final Exams' : 'Deadlines';
+    document.title = isAnn
+      ? 'Course Announcements — LMS Board'
+      : isExams
+        ? 'Course Final Exams — LMS Board'
+        : 'Course Deadlines — LMS Board';
 
     const options = els.viewMenuList.querySelectorAll('.title-dropdown-option');
     for (const opt of options) {
@@ -219,8 +246,8 @@
       opt.setAttribute('aria-selected', String(selected));
     }
 
-    // Hide deadline-only controls in Announcements view
-    els.btnPastDue.classList.toggle('is-hidden', isAnn);
+    // Hide past-due toggle outside Deadlines; keep Export .ics in Deadlines and Final Exams
+    els.btnPastDue.classList.toggle('is-hidden', isAnn || isExams);
     els.btnExportAll.classList.toggle('is-hidden', isAnn);
 
     // Update search prompt & telemetry labels
@@ -233,6 +260,17 @@
       els.statSub2.textContent = '≤ 7 days';
       els.statLabel3.textContent = 'COURSES';
       els.statSub3.textContent = 'active';
+      els.statWell2.classList.remove('lcd-well-warn');
+      els.statWell2.classList.add('lcd-well-accent');
+    } else if (isExams) {
+      els.searchLabel.textContent = 'Filter final exams by course, date, or instructor';
+      els.searchInput.placeholder = 'Filter final exams by course, date, or instructor…';
+      els.statLabel1.textContent = 'EXAMS';
+      els.statSub1.textContent = 'scheduled';
+      els.statLabel2.textContent = 'UPCOMING';
+      els.statSub2.textContent = 'remaining';
+      els.statLabel3.textContent = 'COURSES';
+      els.statSub3.textContent = 'covered';
       els.statWell2.classList.remove('lcd-well-warn');
       els.statWell2.classList.add('lcd-well-accent');
     } else {
@@ -252,12 +290,22 @@
   }
 
   function setActiveView(view, updateHash = true) {
-    const next = view === 'announcements' ? 'announcements' : 'deadlines';
+    const next =
+      view === 'announcements'
+        ? 'announcements'
+        : view === 'final-exams'
+          ? 'final-exams'
+          : 'deadlines';
     state.activeView = next;
     setViewMenuOpen(false);
     syncViewChrome();
     if (updateHash) {
-      const desiredHash = next === 'announcements' ? '#announcements' : '#deadlines';
+      const desiredHash =
+        next === 'announcements'
+          ? '#announcements'
+          : next === 'final-exams'
+            ? '#final-exams'
+            : '#deadlines';
       if (window.location.hash !== desiredHash) {
         try {
           window.history.replaceState(null, '', desiredHash);
@@ -333,6 +381,15 @@
 
   function updateFeedMetaChrome() {
     const isAnn = state.activeView === 'announcements';
+    const isExams = state.activeView === 'final-exams';
+    if (isExams) {
+      els.syncStatus.classList.remove('is-error');
+      els.syncText.textContent = 'Fixed schedule';
+      els.footerSyncMeta.textContent =
+        'Official final exam schedule · 16:30 – 18:30 AST · الدراسات العليا - طلاب';
+      return;
+    }
+
     const activeErr = isAnn ? state.announcementsError : state.deadlinesError;
     const genAt = getActiveGeneratedAt();
 
@@ -488,9 +545,9 @@
 
     for (const item of items) {
       const start = toIcsUtc(item.dueMs);
-      const end = toIcsUtc(item.dueMs + 15 * MIN_MS);
+      const end = toIcsUtc(Number.isFinite(item.endMs) ? item.endMs : item.dueMs + 15 * MIN_MS);
       const summary = `[${item.course_code}] ${item.title}`;
-      const desc = `${item.course_full_name}${item.doctor ? ' — ' + item.doctor : ''}`;
+      const desc = `${item.course_full_name}${item.doctor ? ' — ' + item.doctor : ''}${item.hijri_date ? ' (' + item.hijri_date + ' H)' : ''}`;
       lines.push(
         'BEGIN:VEVENT',
         `UID:${item.id}@lms-deadlines.7adel32`,
@@ -500,6 +557,9 @@
         `SUMMARY:${escapeIcsText(summary)}`,
         `DESCRIPTION:${escapeIcsText(desc)}`
       );
+      if (item.location) {
+        lines.push(`LOCATION:${escapeIcsText(item.location)}`);
+      }
       if (isSafeHttpUrl(item.lms_url)) {
         lines.push(`URL:${item.lms_url.trim()}`);
       }
@@ -803,6 +863,8 @@
   function renderDeadlinesView() {
     els.announcementsSection.classList.add('is-hidden');
     els.announcementsGrid.innerHTML = '';
+    els.examsSection.classList.add('is-hidden');
+    els.examsGrid.innerHTML = '';
 
     if (state.deadlinesError) {
       els.upcomingSection.classList.add('is-hidden');
@@ -892,6 +954,8 @@
     els.upcomingGrid.innerHTML = '';
     els.pastSection.classList.add('is-hidden');
     els.pastGrid.innerHTML = '';
+    els.examsSection.classList.add('is-hidden');
+    els.examsGrid.innerHTML = '';
 
     if (state.announcementsError) {
       els.announcementsSection.classList.add('is-hidden');
@@ -943,19 +1007,138 @@
     }
   }
 
+  function matchesFinalExamSearch(item, query) {
+    if (!query) return true;
+    const haystack = [
+      item.title,
+      item.course_code,
+      item.course_short_name,
+      item.course_full_name,
+      item.doctor,
+      item.hijri_date,
+      item.due_iso,
+      item.time_range,
+      item.location,
+    ]
+      .join(' ')
+      .toLowerCase();
+    return haystack.includes(query);
+  }
+
+  function renderFinalExamCardHtml(item, nowMs, staggerIndex) {
+    const timing = describeTiming(item.dueMs, nowMs);
+    const accentClass = `accent-${item.accent_index % 6}`;
+    const pastClass = timing.isPast ? ' is-past' : '';
+    const dateFmt = new Intl.DateTimeFormat('en-US', {
+      timeZone: AST_TIMEZONE,
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    });
+    const formattedDate = `${dateFmt.format(new Date(item.dueMs))} · ${item.time_range} AST`;
+
+    return `
+      <article
+        class="deadline-card ${accentClass}${pastClass}"
+        style="--stagger: ${Math.min(staggerIndex, 10)}"
+        data-deadline-id="${escapeHtml(item.id)}"
+        data-due-ms="${item.dueMs}"
+      >
+        <div class="card-top-row">
+          <div class="course-tag">
+            <span class="course-bar" aria-hidden="true"></span>
+            <div class="course-meta-text">
+              <span class="course-code-inline">${escapeHtml(item.course_code)}</span>
+              <span class="course-short-inline" dir="auto">${escapeHtml(item.course_short_name)}</span>
+            </div>
+          </div>
+          <span class="urgency-pill ${timing.urgencyClass}">
+            <span class="urgency-dot" aria-hidden="true"></span>
+            <span class="js-urgency-label">${timing.urgencyLabel}</span>
+          </span>
+        </div>
+
+        <h3 class="card-title" dir="auto">${escapeHtml(item.title)}</h3>
+
+        <div class="card-lcd">
+          <div class="lcd-countdown-row">
+            <span class="lcd-countdown js-countdown">${escapeHtml(timing.countdown)}</span>
+            <span class="lcd-retention">${escapeHtml(item.hijri_date)} H</span>
+          </div>
+          <div class="lcd-datetime">${escapeHtml(formattedDate)}</div>
+        </div>
+
+        <div class="card-footer-row">
+          <span class="doctor-label" dir="auto">${escapeHtml(item.doctor || 'Course Instructor')}</span>
+          <span class="ann-date-full" dir="auto">${escapeHtml(item.location || '')}</span>
+        </div>
+      </article>
+    `;
+  }
+
+  function renderFinalExamsView() {
+    els.upcomingSection.classList.add('is-hidden');
+    els.upcomingGrid.innerHTML = '';
+    els.pastSection.classList.add('is-hidden');
+    els.pastGrid.innerHTML = '';
+    els.announcementsSection.classList.add('is-hidden');
+    els.announcementsGrid.innerHTML = '';
+    els.errorState.classList.add('is-hidden');
+
+    const nowMs = Date.now();
+    const query = state.searchQuery.trim().toLowerCase();
+
+    const queryMatched = state.finalExams.filter((item) => matchesFinalExamSearch(item, query));
+    renderCourseChips(queryMatched);
+
+    const filtered = queryMatched
+      .filter((item) => !state.selectedCourse || item.course_slug === state.selectedCourse)
+      .sort((a, b) => a.dueMs - b.dueMs);
+
+    const upcomingCount = filtered.filter((item) => item.dueMs >= nowMs).length;
+    const coursesCount = new Set(filtered.map((item) => item.course_slug)).size;
+
+    els.statUpcoming.textContent = String(filtered.length);
+    els.statSoon.textContent = String(upcomingCount);
+    els.statPast.textContent = String(coursesCount);
+    els.btnExportAll.disabled = filtered.length === 0;
+
+    if (filtered.length > 0) {
+      els.examsSection.classList.remove('is-hidden');
+      els.examsCountBadge.textContent = `${filtered.length} exam${filtered.length === 1 ? '' : 's'}`;
+      els.examsGrid.innerHTML = filtered
+        .map((item, idx) => renderFinalExamCardHtml(item, nowMs, idx))
+        .join('');
+      els.emptyState.classList.add('is-hidden');
+    } else {
+      els.examsSection.classList.add('is-hidden');
+      els.examsGrid.innerHTML = '';
+      const hasFilters = Boolean(state.selectedCourse || query);
+      els.emptyState.classList.remove('is-hidden');
+      els.emptyTitle.textContent = 'No matching final exams';
+      els.btnResetFilters.classList.toggle('is-hidden', !hasFilters);
+      els.emptyDesc.textContent = hasFilters
+        ? 'No final exams match the selected course or search filter.'
+        : 'No final exams are currently scheduled.';
+    }
+  }
+
   function renderAll() {
     updateFeedMetaChrome();
     if (state.activeView === 'announcements') {
       renderAnnouncementsView();
+    } else if (state.activeView === 'final-exams') {
+      renderFinalExamsView();
     } else {
       renderDeadlinesView();
     }
     els.btnClearSearch.classList.toggle('is-hidden', !state.searchQuery);
   }
 
-  /* Lightweight 1-second ticker that updates deadline countdowns in-place */
+  /* Lightweight 1-second ticker that updates deadline & final exam countdowns in-place */
   function tickCountdowns() {
-    if (state.activeView === 'deadlines') {
+    if (state.activeView === 'deadlines' || state.activeView === 'final-exams') {
       const nowMs = Date.now();
       const cards = document.querySelectorAll('.deadline-card');
       let needsStructuralReflow = false;
@@ -965,7 +1148,7 @@
         const wasPast = card.classList.contains('is-past');
         const age = nowMs - dueMs;
 
-        if (age > PAST_DUE_WINDOW_MS) {
+        if (state.activeView === 'deadlines' && age > PAST_DUE_WINDOW_MS) {
           needsStructuralReflow = true;
           continue;
         }
@@ -1043,15 +1226,11 @@
       dlCourses = Array.isArray(data.courses) ? data.courses : [];
       const rawDeadlines = Array.isArray(data.deadlines) ? data.deadlines : [];
       const parsedDeadlines = [];
-      const seenIds = new Set();
-      for (const item of [...rawDeadlines, ...STATIC_FINAL_TESTS]) {
+      for (const item of rawDeadlines) {
         const dueMs = Date.parse(item.due_iso);
         if (Number.isNaN(dueMs)) continue;
-        const id = String(item.id || `${item.course_slug}-${item.title}-${item.due_iso}`);
-        if (seenIds.has(id)) continue;
-        seenIds.add(id);
         parsedDeadlines.push({
-          id,
+          id: String(item.id || `${item.course_slug}-${item.title}-${item.due_iso}`),
           title: String(item.title || 'Untitled Deadline'),
           course_slug: String(item.course_slug || 'course'),
           course_code: String(item.course_code || 'COURSE'),
@@ -1181,6 +1360,19 @@
     els.btnExportAll.addEventListener('click', () => {
       const nowMs = Date.now();
       const query = state.searchQuery.trim().toLowerCase();
+      const suffix = state.selectedCourse || 'all-courses';
+
+      if (state.activeView === 'final-exams') {
+        const filteredExams = state.finalExams
+          .filter((item) => {
+            if (state.selectedCourse && item.course_slug !== state.selectedCourse) return false;
+            return matchesFinalExamSearch(item, query);
+          })
+          .sort((a, b) => a.dueMs - b.dueMs);
+        downloadIcs(filteredExams, `lms-final-exams-${suffix}.ics`);
+        return;
+      }
+
       const filteredUpcoming = getActiveWindowItems(nowMs)
         .filter((item) => {
           if (item.dueMs < nowMs) return false;
@@ -1188,7 +1380,6 @@
           return matchesDeadlineSearch(item, query);
         })
         .sort((a, b) => a.dueMs - b.dueMs);
-      const suffix = state.selectedCourse || 'all-courses';
       downloadIcs(filteredUpcoming, `lms-deadlines-${suffix}.ics`);
     });
 

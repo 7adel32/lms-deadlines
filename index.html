@@ -73,6 +73,16 @@
                   <span class="option-led" aria-hidden="true"></span>
                   <span>Announcements</span>
                 </button>
+                <button
+                  type="button"
+                  class="squishy-btn title-dropdown-option"
+                  role="option"
+                  aria-selected="false"
+                  data-view="final-exams"
+                >
+                  <span class="option-led" aria-hidden="true"></span>
+                  <span>Final Exams</span>
+                </button>
               </div>
             </span>
           </h1>
@@ -232,6 +242,18 @@
         <div class="announcements-grid" id="announcements-grid"></div>
       </section>
 
+      <!-- Final Exams Section -->
+      <section class="feed-section is-hidden" id="exams-section" aria-labelledby="exams-heading">
+        <div class="feed-header">
+          <h2 class="feed-heading" id="exams-heading">
+            <span class="heading-led heading-led-live" aria-hidden="true"></span>
+            Final Exams
+          </h2>
+          <span class="feed-badge" id="exams-count-badge">0 exams</span>
+        </div>
+        <div class="cards-grid" id="exams-grid"></div>
+      </section>
+
       <!-- Empty Filter Result State -->
       <div class="empty-well is-hidden" id="empty-state">
         <div class="empty-title" id="empty-title">No matching deadlines</div>
@@ -290,6 +312,6 @@
     </div>
   </div>
 
-  <script src="./app.js?v=12" defer></script>
+  <script src="./app.js?v=13" defer></script>
 </body>
 </html>

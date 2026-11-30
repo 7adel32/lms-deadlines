@@ -1241,12 +1241,12 @@
 
     return `
       <article
-        class="deadline-card ${accentClass}${pastClass}"
+        class="deadline-card subject-row-card ${accentClass}${pastClass}"
         style="--stagger: ${Math.min(staggerIndex, 10)}"
         data-deadline-id="${escapeHtml(item.id)}"
         data-due-ms="${item.dueMs}"
       >
-        <div class="card-top-row">
+        <div class="subject-row-main">
           <div class="course-tag">
             <span class="course-bar" aria-hidden="true"></span>
             <div class="course-meta-text">
@@ -1254,20 +1254,26 @@
               <span class="course-short-inline" dir="auto">${escapeHtml(item.course_short_name)}</span>
             </div>
           </div>
+          <div class="subject-row-submeta">
+            <span class="doctor-label" dir="auto">${escapeHtml(item.doctor || 'Course Instructor')}</span>
+            <span class="ann-date-full" dir="auto">${escapeHtml(item.location || '')}</span>
+          </div>
         </div>
 
-        <h3 class="card-title" dir="auto">${escapeHtml(item.title)}</h3>
+        <div class="subject-row-center">
+          <h3 class="subject-row-title" dir="auto">${escapeHtml(item.title)}</h3>
+          <span class="urgency-pill ${timing.urgencyClass}">
+            <span class="urgency-dot" aria-hidden="true"></span>
+            <span class="js-urgency-label">${escapeHtml(timing.urgencyLabel)}</span>
+          </span>
+        </div>
 
-        <div class="card-lcd">
+        <div class="card-lcd subject-row-lcd">
           <div class="lcd-countdown-row">
             <span class="lcd-countdown js-countdown">${escapeHtml(timing.countdown)}</span>
             <span class="lcd-retention">${escapeHtml(item.hijri_date)} HIJRI</span>
           </div>
           <div class="lcd-datetime">${escapeHtml(formattedDate)}</div>
-        </div>
-
-        <div class="card-footer-row">
-          <span class="doctor-label" dir="auto">${escapeHtml(item.doctor || 'Course Instructor')}</span>
         </div>
       </article>
     `;
@@ -1726,11 +1732,11 @@
     const accentClass = `accent-${item.accent_index % 6}`;
     return `
       <article
-        class="deadline-card schedule-card ${accentClass}"
+        class="deadline-card schedule-card subject-row-card ${accentClass}"
         style="--stagger: ${Math.min(staggerIndex, 10)}"
         data-schedule-id="${escapeHtml(item.id)}"
       >
-        <div class="card-top-row">
+        <div class="subject-row-main">
           <div class="course-tag">
             <span class="course-bar" aria-hidden="true"></span>
             <div class="course-meta-text">
@@ -1738,25 +1744,26 @@
               <span class="course-short-inline" dir="auto">${escapeHtml(item.course_short_name)}</span>
             </div>
           </div>
+          <div class="subject-row-submeta">
+            <span class="doctor-label" dir="auto">${escapeHtml(item.doctor)}</span>
+            <span class="ann-date-full">Section ${escapeHtml(item.section)} · ${item.credits}h</span>
+          </div>
+        </div>
+
+        <div class="subject-row-center">
+          <h3 class="subject-row-title" dir="auto">${escapeHtml(item.day_name)}</h3>
           <span class="urgency-pill ${timing.urgencyClass}">
             <span class="urgency-dot" aria-hidden="true"></span>
             <span class="js-sched-label">${escapeHtml(timing.urgencyLabel)}</span>
           </span>
         </div>
 
-        <h3 class="card-title" dir="auto">${escapeHtml(item.day_name)}</h3>
-
-        <div class="card-lcd">
+        <div class="card-lcd subject-row-lcd">
           <div class="lcd-countdown-row">
             <span class="lcd-countdown js-sched-countdown">${escapeHtml(timing.countdown)}</span>
             <span class="lcd-retention">Room ${escapeHtml(item.room)}</span>
           </div>
           <div class="lcd-datetime">${escapeHtml(item.time_range)} AST</div>
-        </div>
-
-        <div class="card-footer-row">
-          <span class="doctor-label" dir="auto">${escapeHtml(item.doctor)}</span>
-          <span class="ann-date-full">Section ${escapeHtml(item.section)} · ${item.credits}h</span>
         </div>
       </article>
     `;

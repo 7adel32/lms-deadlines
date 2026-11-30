@@ -1256,7 +1256,7 @@
           </div>
           <div class="subject-row-submeta">
             <span class="doctor-label" dir="auto">${escapeHtml(item.doctor || 'Course Instructor')}</span>
-            <span class="ann-date-full" dir="auto">${escapeHtml(item.location || '')}</span>
+            ${item.location ? `<span class="subject-row-dot" aria-hidden="true">·</span><span class="ann-date-full" dir="auto">${escapeHtml(item.location)}</span>` : ''}
           </div>
         </div>
 
@@ -1683,7 +1683,7 @@
         isToday: true,
         inClass: false,
         sortMs: remSec * 1000,
-        countdown: `Today · ${pad2(h)}:${pad2(m)}:${pad2(s)}`,
+        countdown: `Starts in ${pad2(h)}:${pad2(m)}:${pad2(s)}`,
         urgencyClass: 'urgency-soon',
         urgencyLabel: 'Today',
       };
@@ -1706,7 +1706,7 @@
       sortMs: secUntilStart * 1000,
       countdown,
       urgencyClass: dayDiff === 1 ? 'urgency-soon' : 'urgency-normal',
-      urgencyLabel: dayDiff === 1 ? 'Tomorrow' : item.day_name,
+      urgencyLabel: dayDiff === 1 ? 'Tomorrow' : 'Weekly',
     };
   }
 
@@ -1746,6 +1746,7 @@
           </div>
           <div class="subject-row-submeta">
             <span class="doctor-label" dir="auto">${escapeHtml(item.doctor)}</span>
+            <span class="subject-row-dot" aria-hidden="true">·</span>
             <span class="ann-date-full">Section ${escapeHtml(item.section)} · ${item.credits}h</span>
           </div>
         </div>

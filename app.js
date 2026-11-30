@@ -8,6 +8,46 @@
   const PAST_DUE_WINDOW_MS = 5 * DAY_MS;
   const WEEK_MS = 7 * DAY_MS;
 
+  // Static course final tests (preserved across automated deadlines.json syncs)
+  const STATIC_FINAL_TESTS = [
+    {
+      id: 'final-test-605-csc',
+      title: 'Final Exams (16:30 – 18:30)',
+      course_slug: '605-csc',
+      course_code: '605 CSC',
+      course_short_name: 'البرمجة المتقدمة وإطارات برمجة',
+      course_full_name: 'البرمجة المتقدمة وإطارات برمجة 605 CSC_شعبة(228)نظري',
+      doctor: 'د. أحمد مباركي',
+      due_iso: '2026-12-20T16:30:00+03:00',
+      accent_index: 2,
+      lms_url: '',
+    },
+    {
+      id: 'final-test-601-csc',
+      title: 'Final Exams (16:30 – 18:30)',
+      course_slug: '601-csc',
+      course_code: '601 CSC',
+      course_short_name: 'أساسيات الذكاء الاصطناعي',
+      course_full_name: 'أساسيات الذكاء الاصطناعي 601 CSC_شعبة(231)نظري',
+      doctor: 'د. عماد الحربي',
+      due_iso: '2026-12-23T16:30:00+03:00',
+      accent_index: 0,
+      lms_url: '',
+    },
+    {
+      id: 'final-test-602-csc',
+      title: 'Final Exams (16:30 – 18:30)',
+      course_slug: '602-csc',
+      course_code: '602 CSC',
+      course_short_name: 'الرياضيات الحاسوبية',
+      course_full_name: 'الرياضيات الحاسوبية 602 CSC_شعبة(227)نظري',
+      doctor: 'د. محمد زيشان عالم',
+      due_iso: '2026-12-27T16:30:00+03:00',
+      accent_index: 1,
+      lms_url: '',
+    },
+  ];
+
   const state = {
     activeView: 'deadlines', // 'deadlines' | 'announcements'
     viewMenuOpen: false,
@@ -1003,11 +1043,15 @@
       dlCourses = Array.isArray(data.courses) ? data.courses : [];
       const rawDeadlines = Array.isArray(data.deadlines) ? data.deadlines : [];
       const parsedDeadlines = [];
-      for (const item of rawDeadlines) {
+      const seenIds = new Set();
+      for (const item of [...rawDeadlines, ...STATIC_FINAL_TESTS]) {
         const dueMs = Date.parse(item.due_iso);
         if (Number.isNaN(dueMs)) continue;
+        const id = String(item.id || `${item.course_slug}-${item.title}-${item.due_iso}`);
+        if (seenIds.has(id)) continue;
+        seenIds.add(id);
         parsedDeadlines.push({
-          id: String(item.id || `${item.course_slug}-${item.title}-${item.due_iso}`),
+          id,
           title: String(item.title || 'Untitled Deadline'),
           course_slug: String(item.course_slug || 'course'),
           course_code: String(item.course_code || 'COURSE'),

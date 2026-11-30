@@ -7,7 +7,7 @@
   const MIN_MS = 60 * 1000;
   const PAST_DUE_WINDOW_MS = 5 * DAY_MS;
   const WEEK_MS = 7 * DAY_MS;
-  const RECENT_FILE_WINDOW_MS = 7 * DAY_MS;
+  const RECENT_FILE_WINDOW_MS = 5 * DAY_MS;
 
   // Static course final exams (fixed official schedule, never overwritten by LMS sync)
   const STATIC_FINAL_EXAMS = [
@@ -1580,7 +1580,7 @@
         const badgesHtml =
           recent || dateChip.shortText
             ? `<span class="file-leaf-badges">
-                ${recent ? '<span class="file-new-badge" title="Uploaded within the last 7 days">NEW</span>' : ''}
+                ${recent ? '<span class="file-new-badge" title="Uploaded within the last 5 days">NEW</span>' : ''}
                 ${dateChip.shortText ? `<span class="file-date-chip" title="${escapeHtml(dateChip.fullText)}">${escapeHtml(dateChip.shortText)}</span>` : ''}
               </span>`
             : '';
@@ -1741,7 +1741,7 @@
       els.emptyTitle.textContent = 'No matching course files';
       els.btnResetFilters.classList.toggle('is-hidden', !hasFilters);
       els.emptyDesc.textContent = state.onlyRecentFiles
-        ? 'No files were uploaded in the last 7 days for this selection.'
+        ? 'No files were uploaded in the last 5 days for this selection.'
         : hasFilters
           ? 'No Blackboard files match the selected course or search filter.'
           : 'No course files are currently synced from Blackboard.';

@@ -22,7 +22,7 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="./styles.css?v=13">
+  <link rel="stylesheet" href="./styles.css?v=14">
 </head>
 <body>
   <div class="chassis">
@@ -82,6 +82,16 @@
                 >
                   <span class="option-led" aria-hidden="true"></span>
                   <span>Final Exams</span>
+                </button>
+                <button
+                  type="button"
+                  class="squishy-btn title-dropdown-option"
+                  role="option"
+                  aria-selected="false"
+                  data-view="files"
+                >
+                  <span class="option-led" aria-hidden="true"></span>
+                  <span>Files</span>
                 </button>
               </div>
             </span>
@@ -254,6 +264,23 @@
         <div class="cards-grid" id="exams-grid"></div>
       </section>
 
+      <!-- Course Files Section -->
+      <section class="feed-section is-hidden" id="files-section" aria-labelledby="files-heading">
+        <div class="feed-header">
+          <h2 class="feed-heading" id="files-heading">
+            <span class="heading-led heading-led-ann" aria-hidden="true"></span>
+            Course Files
+          </h2>
+          <div class="files-header-actions">
+            <button type="button" class="squishy-btn files-toggle-all-btn" id="btn-toggle-folders">
+              Collapse All
+            </button>
+            <span class="feed-badge" id="files-count-badge">0 files</span>
+          </div>
+        </div>
+        <div class="files-courses-stack" id="files-grid"></div>
+      </section>
+
       <!-- Empty Filter Result State -->
       <div class="empty-well is-hidden" id="empty-state">
         <div class="empty-title" id="empty-title">No matching deadlines</div>
@@ -312,6 +339,6 @@
     </div>
   </div>
 
-  <script src="./app.js?v=14" defer></script>
+  <script src="./app.js?v=15" defer></script>
 </body>
 </html>

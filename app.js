@@ -65,20 +65,24 @@
   }));
 
   const state = {
-    activeView: 'deadlines', // 'deadlines' | 'announcements' | 'final-exams'
+    activeView: 'deadlines', // 'deadlines' | 'announcements' | 'final-exams' | 'files'
     viewMenuOpen: false,
     courses: [],
     deadlines: [],
     announcements: [],
+    fileTrees: [],
     finalExams: STATIC_FINAL_EXAMS,
     deadlinesGeneratedAt: null,
     announcementsGeneratedAt: null,
+    filesGeneratedAt: null,
     deadlinesRetentionDays: 5,
     deadlinesError: null,
     announcementsError: null,
+    filesError: null,
     selectedCourse: null, // null = All Courses
     showPastDue: true,
     searchQuery: '',
+    collapsedFolders: new Set(),
     openAnnouncementId: null,
     lastFocusedCard: null,
   };
@@ -127,6 +131,10 @@
     examsSection: document.getElementById('exams-section'),
     examsCountBadge: document.getElementById('exams-count-badge'),
     examsGrid: document.getElementById('exams-grid'),
+    filesSection: document.getElementById('files-section'),
+    filesCountBadge: document.getElementById('files-count-badge'),
+    filesGrid: document.getElementById('files-grid'),
+    btnToggleFolders: document.getElementById('btn-toggle-folders'),
     emptyState: document.getElementById('empty-state'),
     emptyTitle: document.getElementById('empty-title'),
     emptyDesc: document.getElementById('empty-desc'),
@@ -220,6 +228,7 @@
     const raw = (window.location.hash || '').replace(/^#/, '').trim().toLowerCase();
     if (raw === 'announcements') return 'announcements';
     if (raw === 'final-exams' || raw === 'exams') return 'final-exams';
+    if (raw === 'files') return 'files';
     return 'deadlines';
   }
 
@@ -232,12 +241,21 @@
   function syncViewChrome() {
     const isAnn = state.activeView === 'announcements';
     const isExams = state.activeView === 'final-exams';
-    els.viewMenuLabel.textContent = isAnn ? 'Announcements' : isExams ? 'Final Exams' : 'Deadlines';
+    const isFiles = state.activeView === 'files';
+    els.viewMenuLabel.textContent = isAnn
+      ? 'Announcements'
+      : isExams
+        ? 'Final Exams'
+        : isFiles
+          ? 'Files'
+          : 'Deadlines';
     document.title = isAnn
       ? 'Course Announcements — LMS Board'
       : isExams
         ? 'Course Final Exams — LMS Board'
-        : 'Course Deadlines — LMS Board';
+        : isFiles
+          ? 'Course Files — LMS Board'
+          : 'Course Deadlines — LMS Board';
 
     const options = els.viewMenuList.querySelectorAll('.title-dropdown-option');
     for (const opt of options) {
@@ -247,8 +265,8 @@
     }
 
     // Hide past-due toggle outside Deadlines; keep Export .ics in Deadlines and Final Exams
-    els.btnPastDue.classList.toggle('is-hidden', isAnn || isExams);
-    els.btnExportAll.classList.toggle('is-hidden', isAnn);
+    els.btnPastDue.classList.toggle('is-hidden', isAnn || isExams || isFiles);
+    els.btnExportAll.classList.toggle('is-hidden', isAnn || isFiles);
 
     // Update search prompt & telemetry labels
     if (isAnn) {
@@ -273,6 +291,17 @@
       els.statSub3.textContent = 'covered';
       els.statWell2.classList.remove('lcd-well-warn');
       els.statWell2.classList.add('lcd-well-accent');
+    } else if (isFiles) {
+      els.searchLabel.textContent = 'Filter files by filename, folder, course, or instructor';
+      els.searchInput.placeholder = 'Filter files by name, folder, course, or instructor…';
+      els.statLabel1.textContent = 'FILES';
+      els.statSub1.textContent = 'available';
+      els.statLabel2.textContent = 'FOLDERS';
+      els.statSub2.textContent = 'sections';
+      els.statLabel3.textContent = 'COURSES';
+      els.statSub3.textContent = 'active';
+      els.statWell2.classList.remove('lcd-well-warn');
+      els.statWell2.classList.add('lcd-well-accent');
     } else {
       els.searchLabel.textContent = 'Filter deadlines by title, course, or instructor';
       els.searchInput.placeholder = 'Filter by task, course code, or instructor…';
@@ -295,7 +324,9 @@
         ? 'announcements'
         : view === 'final-exams'
           ? 'final-exams'
-          : 'deadlines';
+          : view === 'files'
+            ? 'files'
+            : 'deadlines';
     state.activeView = next;
     setViewMenuOpen(false);
     syncViewChrome();
@@ -305,7 +336,9 @@
           ? '#announcements'
           : next === 'final-exams'
             ? '#final-exams'
-            : '#deadlines';
+            : next === 'files'
+              ? '#files'
+              : '#deadlines';
       if (window.location.hash !== desiredHash) {
         try {
           window.history.replaceState(null, '', desiredHash);
@@ -376,12 +409,16 @@
     if (state.activeView === 'announcements') {
       return state.announcementsGeneratedAt || state.deadlinesGeneratedAt;
     }
+    if (state.activeView === 'files') {
+      return state.filesGeneratedAt || state.deadlinesGeneratedAt;
+    }
     return state.deadlinesGeneratedAt || state.announcementsGeneratedAt;
   }
 
   function updateFeedMetaChrome() {
     const isAnn = state.activeView === 'announcements';
     const isExams = state.activeView === 'final-exams';
+    const isFiles = state.activeView === 'files';
     if (isExams) {
       els.syncStatus.classList.remove('is-error');
       els.syncText.textContent = 'Fixed schedule';
@@ -390,7 +427,11 @@
       return;
     }
 
-    const activeErr = isAnn ? state.announcementsError : state.deadlinesError;
+    const activeErr = isAnn
+      ? state.announcementsError
+      : isFiles
+        ? state.filesError
+        : state.deadlinesError;
     const genAt = getActiveGeneratedAt();
 
     if (activeErr) {
@@ -405,13 +446,17 @@
       const stamp = formatAstTimestamp(Date.parse(genAt));
       if (isAnn) {
         els.footerSyncMeta.textContent = `Last change: ${stamp} · Current-term course announcements`;
+      } else if (isFiles) {
+        els.footerSyncMeta.textContent = `Last change: ${stamp} · Direct Blackboard links (requires LMS sign-in)`;
       } else {
         els.footerSyncMeta.textContent = `Last change: ${stamp} · Retention: ${state.deadlinesRetentionDays} days past due`;
       }
     } else {
       els.footerSyncMeta.textContent = isAnn
         ? 'Current-term course announcements'
-        : `Retention window: ${state.deadlinesRetentionDays} days past due`;
+        : isFiles
+          ? 'Direct Blackboard links (requires LMS sign-in)'
+          : `Retention window: ${state.deadlinesRetentionDays} days past due`;
     }
   }
 
@@ -865,6 +910,8 @@
     els.announcementsGrid.innerHTML = '';
     els.examsSection.classList.add('is-hidden');
     els.examsGrid.innerHTML = '';
+    els.filesSection.classList.add('is-hidden');
+    els.filesGrid.innerHTML = '';
 
     if (state.deadlinesError) {
       els.upcomingSection.classList.add('is-hidden');
@@ -956,6 +1003,8 @@
     els.pastGrid.innerHTML = '';
     els.examsSection.classList.add('is-hidden');
     els.examsGrid.innerHTML = '';
+    els.filesSection.classList.add('is-hidden');
+    els.filesGrid.innerHTML = '';
 
     if (state.announcementsError) {
       els.announcementsSection.classList.add('is-hidden');
@@ -1079,6 +1128,8 @@
     els.pastGrid.innerHTML = '';
     els.announcementsSection.classList.add('is-hidden');
     els.announcementsGrid.innerHTML = '';
+    els.filesSection.classList.add('is-hidden');
+    els.filesGrid.innerHTML = '';
     els.errorState.classList.add('is-hidden');
 
     const nowMs = Date.now();
@@ -1119,12 +1170,259 @@
     }
   }
 
+  function getFileExtBadge(filename) {
+    const clean = String(filename || '').trim();
+    const dotIdx = clean.lastIndexOf('.');
+    if (dotIdx > 0 && dotIdx < clean.length - 1) {
+      const ext = clean.slice(dotIdx + 1).toUpperCase();
+      return ext.length <= 5 ? ext : ext.slice(0, 5);
+    }
+    return 'FILE';
+  }
+
+  function countTreeStats(nodes) {
+    let files = 0;
+    let folders = 0;
+    for (const node of nodes || []) {
+      if (!node) continue;
+      if (node.type === 'folder') {
+        const sub = countTreeStats(node.children || []);
+        files += sub.files;
+        folders += 1 + sub.folders;
+      } else if (node.type === 'file' && isSafeHttpUrl(node.url)) {
+        files += 1;
+      }
+    }
+    return { files, folders };
+  }
+
+  function filterFileTreeNodes(nodes, query) {
+    if (!query) return nodes || [];
+    const out = [];
+    for (const node of nodes || []) {
+      if (!node) continue;
+      if (node.type === 'folder') {
+        const nameMatches = String(node.name || '').toLowerCase().includes(query);
+        const filteredChildren = nameMatches
+          ? node.children || []
+          : filterFileTreeNodes(node.children || [], query);
+        if (filteredChildren.length > 0) {
+          out.push({
+            ...node,
+            children: filteredChildren,
+          });
+        }
+      } else if (node.type === 'file' && isSafeHttpUrl(node.url)) {
+        if (String(node.name || '').toLowerCase().includes(query)) {
+          out.push(node);
+        }
+      }
+    }
+    return out;
+  }
+
+  function collectAllFolderKeys(courseTrees) {
+    const keys = [];
+    function walk(nodes, prefix) {
+      (nodes || []).forEach((node, idx) => {
+        if (node && node.type === 'folder') {
+          const fkey = `${prefix}/${idx}`;
+          keys.push(fkey);
+          walk(node.children || [], fkey);
+        }
+      });
+    }
+    for (const ct of courseTrees || []) {
+      walk(ct.items || [], ct.course_slug);
+    }
+    return keys;
+  }
+
+  function renderFileTreeNodesHtml(nodes, prefix, forceExpand) {
+    const rows = [];
+    (nodes || []).forEach((node, idx) => {
+      if (!node) return;
+      if (node.type === 'folder') {
+        const fkey = `${prefix}/${idx}`;
+        const isCollapsed = !forceExpand && state.collapsedFolders.has(fkey);
+        const stats = countTreeStats(node.children || []);
+        rows.push(`
+          <li class="file-tree-branch${isCollapsed ? ' is-collapsed' : ''}">
+            <button
+              type="button"
+              class="file-folder-toggle"
+              data-folder-key="${escapeHtml(fkey)}"
+              aria-expanded="${String(!isCollapsed)}"
+            >
+              <svg class="file-folder-chevron" viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m6 8 4 4 4-4"></path>
+              </svg>
+              <svg class="file-folder-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+              </svg>
+              <span class="file-folder-name" dir="auto">${escapeHtml(node.name)}</span>
+              <span class="file-folder-count">${stats.files}</span>
+            </button>
+            <ul class="file-tree-children">
+              ${renderFileTreeNodesHtml(node.children || [], fkey, forceExpand)}
+            </ul>
+          </li>
+        `);
+      } else if (node.type === 'file' && isSafeHttpUrl(node.url)) {
+        const fileUrl = node.url.trim();
+        const extLabel = getFileExtBadge(node.name);
+        rows.push(`
+          <li class="file-leaf-row">
+            <div class="file-leaf-meta">
+              <span class="file-ext-badge">${escapeHtml(extLabel)}</span>
+              <span class="file-leaf-name" dir="auto">${escapeHtml(node.name)}</span>
+            </div>
+            <a
+              class="squishy-btn card-lms-link file-download-btn"
+              href="${escapeHtml(fileUrl)}"
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Download from Blackboard: ${escapeHtml(node.name)}"
+            >
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              <span>Download</span>
+            </a>
+          </li>
+        `);
+      }
+    });
+    return rows.join('');
+  }
+
+  function renderFileCourseCardHtml(courseTree, forceExpand, staggerIndex) {
+    const accentClass = `accent-${courseTree.accent_index % 6}`;
+    const stats = countTreeStats(courseTree.items || []);
+    return `
+      <section class="file-course-card ${accentClass}" style="--stagger: ${Math.min(staggerIndex, 10)}">
+        <div class="card-top-row">
+          <div class="course-tag">
+            <span class="course-bar" aria-hidden="true"></span>
+            <div class="course-meta-text">
+              <span class="course-code-inline">${escapeHtml(courseTree.course_code)}</span>
+              <span class="course-short-inline" dir="auto">${escapeHtml(courseTree.course_short_name)}</span>
+            </div>
+          </div>
+          <span class="posted-pill">${stats.files} file${stats.files === 1 ? '' : 's'}</span>
+        </div>
+
+        <div class="file-tree-well">
+          <ul class="file-tree-list">
+            ${renderFileTreeNodesHtml(courseTree.items || [], courseTree.course_slug, forceExpand)}
+          </ul>
+        </div>
+
+        <div class="card-footer-row">
+          <span class="doctor-label" dir="auto">${escapeHtml(courseTree.doctor || 'Course Instructor')}</span>
+          <span class="ann-date-full">${stats.folders} folder${stats.folders === 1 ? '' : 's'}</span>
+        </div>
+      </section>
+    `;
+  }
+
+  function renderFilesView() {
+    els.upcomingSection.classList.add('is-hidden');
+    els.upcomingGrid.innerHTML = '';
+    els.pastSection.classList.add('is-hidden');
+    els.pastGrid.innerHTML = '';
+    els.announcementsSection.classList.add('is-hidden');
+    els.announcementsGrid.innerHTML = '';
+    els.examsSection.classList.add('is-hidden');
+    els.examsGrid.innerHTML = '';
+
+    if (state.filesError) {
+      els.filesSection.classList.add('is-hidden');
+      els.filesGrid.innerHTML = '';
+      els.emptyState.classList.add('is-hidden');
+      els.errorState.classList.remove('is-hidden');
+      els.errorTitle.textContent = 'Could not load course files';
+      els.errorMessage.textContent = state.filesError;
+      return;
+    }
+
+    els.errorState.classList.add('is-hidden');
+    const query = state.searchQuery.trim().toLowerCase();
+    const forceExpand = Boolean(query);
+
+    const queryMatchedTrees = [];
+    const chipCountItems = [];
+    for (const ct of state.fileTrees) {
+      const courseText = `${ct.course_code} ${ct.course_short_name} ${ct.course_full_name} ${ct.doctor}`.toLowerCase();
+      const courseMatches = Boolean(query) && courseText.includes(query);
+      const matchedItems = courseMatches ? ct.items || [] : filterFileTreeNodes(ct.items || [], query);
+      const stats = countTreeStats(matchedItems);
+      if (stats.files > 0) {
+        queryMatchedTrees.push({
+          ...ct,
+          items: matchedItems,
+          _stats: stats,
+        });
+        for (let i = 0; i < stats.files; i += 1) {
+          chipCountItems.push({ course_slug: ct.course_slug });
+        }
+      }
+    }
+
+    renderCourseChips(chipCountItems);
+
+    const filteredTrees = queryMatchedTrees.filter(
+      (ct) => !state.selectedCourse || ct.course_slug === state.selectedCourse
+    );
+
+    let totalFiles = 0;
+    let totalFolders = 0;
+    for (const ct of filteredTrees) {
+      totalFiles += ct._stats.files;
+      totalFolders += ct._stats.folders;
+    }
+
+    els.statUpcoming.textContent = String(totalFiles);
+    els.statSoon.textContent = String(totalFolders);
+    els.statPast.textContent = String(filteredTrees.length);
+
+    if (els.btnToggleFolders) {
+      const allFolderKeys = collectAllFolderKeys(filteredTrees);
+      els.btnToggleFolders.classList.toggle('is-hidden', forceExpand || allFolderKeys.length === 0);
+      const allCollapsed = allFolderKeys.length > 0 && allFolderKeys.every((k) => state.collapsedFolders.has(k));
+      els.btnToggleFolders.textContent = allCollapsed ? 'Expand All' : 'Collapse All';
+    }
+
+    if (filteredTrees.length > 0) {
+      els.filesSection.classList.remove('is-hidden');
+      els.filesCountBadge.textContent = `${totalFiles} file${totalFiles === 1 ? '' : 's'}`;
+      els.filesGrid.innerHTML = filteredTrees
+        .map((ct, idx) => renderFileCourseCardHtml(ct, forceExpand, idx))
+        .join('');
+      els.emptyState.classList.add('is-hidden');
+    } else {
+      els.filesSection.classList.add('is-hidden');
+      els.filesGrid.innerHTML = '';
+      const hasFilters = Boolean(state.selectedCourse || query);
+      els.emptyState.classList.remove('is-hidden');
+      els.emptyTitle.textContent = 'No matching course files';
+      els.btnResetFilters.classList.toggle('is-hidden', !hasFilters);
+      els.emptyDesc.textContent = hasFilters
+        ? 'No Blackboard files match the selected course or search filter.'
+        : 'No course files are currently synced from Blackboard.';
+    }
+  }
+
   function renderAll() {
     updateFeedMetaChrome();
     if (state.activeView === 'announcements') {
       renderAnnouncementsView();
     } else if (state.activeView === 'final-exams') {
       renderFinalExamsView();
+    } else if (state.activeView === 'files') {
+      renderFilesView();
     } else {
       renderDeadlinesView();
     }
@@ -1183,11 +1481,13 @@
   /* ------------------------------------------------------------------------
      Feed Fetching (Deadlines + Announcements in parallel)
      ------------------------------------------------------------------------ */
-  function mergeCourses(primaryCourses, secondaryCourses) {
+  function mergeCourses(...courseLists) {
     const bySlug = new Map();
-    for (const c of [...primaryCourses, ...secondaryCourses]) {
-      if (c && c.slug && !bySlug.has(c.slug)) {
-        bySlug.set(c.slug, c);
+    for (const list of courseLists) {
+      for (const c of list || []) {
+        if (c && c.slug && !bySlug.has(c.slug)) {
+          bySlug.set(c.slug, c);
+        }
       }
     }
     return Array.from(bySlug.values()).sort((a, b) => (a.accent_index || 0) - (b.accent_index || 0));
@@ -1208,13 +1508,15 @@
     els.syncStatus.classList.remove('is-error');
     els.syncText.textContent = 'Loading feed…';
 
-    const [dlRes, annRes] = await Promise.allSettled([
+    const [dlRes, annRes, filesRes] = await Promise.allSettled([
       fetchJsonFeed('./deadlines.json'),
       fetchJsonFeed('./announcements.json'),
+      fetchJsonFeed('./files.json'),
     ]);
 
     let dlCourses = [];
     let annCourses = [];
+    let filesCourses = [];
 
     if (dlRes.status === 'fulfilled') {
       const data = dlRes.value || {};
@@ -1279,7 +1581,19 @@
         (annRes.reason && annRes.reason.message) || 'Could not fetch announcements.json';
     }
 
-    state.courses = mergeCourses(dlCourses, annCourses);
+    if (filesRes.status === 'fulfilled') {
+      const data = filesRes.value || {};
+      filesCourses = Array.isArray(data.courses) ? data.courses : [];
+      state.fileTrees = Array.isArray(data.course_trees) ? data.course_trees : [];
+      state.filesGeneratedAt = data.generated_at || null;
+      state.filesError = null;
+    } else {
+      state.fileTrees = [];
+      state.filesError =
+        (filesRes.reason && filesRes.reason.message) || 'Could not fetch files.json';
+    }
+
+    state.courses = mergeCourses(dlCourses, annCourses, filesCourses);
     els.loadingState.classList.add('is-hidden');
     renderAll();
   }
@@ -1403,6 +1717,50 @@
     els.btnRetry.addEventListener('click', () => {
       loadFeed();
     });
+
+    if (els.filesGrid) {
+      els.filesGrid.addEventListener('click', (e) => {
+        const toggle = e.target.closest('.file-folder-toggle');
+        if (!toggle) return;
+        const fkey = toggle.dataset.folderKey;
+        if (!fkey) return;
+        const branch = toggle.closest('.file-tree-branch');
+        if (state.collapsedFolders.has(fkey)) {
+          state.collapsedFolders.delete(fkey);
+          if (branch) branch.classList.remove('is-collapsed');
+          toggle.setAttribute('aria-expanded', 'true');
+        } else {
+          state.collapsedFolders.add(fkey);
+          if (branch) branch.classList.add('is-collapsed');
+          toggle.setAttribute('aria-expanded', 'false');
+        }
+        if (els.btnToggleFolders) {
+          const visibleKeys = Array.from(els.filesGrid.querySelectorAll('.file-folder-toggle')).map(
+            (btn) => btn.dataset.folderKey
+          );
+          const allCollapsed = visibleKeys.length > 0 && visibleKeys.every((k) => state.collapsedFolders.has(k));
+          els.btnToggleFolders.textContent = allCollapsed ? 'Expand All' : 'Collapse All';
+        }
+      });
+    }
+
+    if (els.btnToggleFolders) {
+      els.btnToggleFolders.addEventListener('click', () => {
+        const query = state.searchQuery.trim().toLowerCase();
+        if (query) return;
+        const visibleKeys = Array.from(els.filesGrid.querySelectorAll('.file-folder-toggle'))
+          .map((btn) => btn.dataset.folderKey)
+          .filter(Boolean);
+        if (!visibleKeys.length) return;
+        const allCollapsed = visibleKeys.every((k) => state.collapsedFolders.has(k));
+        if (allCollapsed) {
+          for (const k of visibleKeys) state.collapsedFolders.delete(k);
+        } else {
+          for (const k of visibleKeys) state.collapsedFolders.add(k);
+        }
+        renderFilesView();
+      });
+    }
 
     // Course Filter Chip clicks (delegated)
     els.courseRack.addEventListener('click', (e) => {

@@ -173,6 +173,38 @@
     lastFocusedCard: null,
   };
 
+  function arUnit(n, one, two, few, many) {
+    if (n === 1) return one;
+    if (n === 2) return two;
+    if (n >= 3 && n <= 10) return `${n} ${few}`;
+    return `${n} ${many}`;
+  }
+
+  function arDays(d) {
+    return arUnit(d, 'يوم', 'يومين', 'أيام', 'يوماً');
+  }
+
+  function arHours(h) {
+    return arUnit(h, 'ساعة', 'ساعتين', 'ساعات', 'ساعة');
+  }
+
+  function arMins(m) {
+    return arUnit(m, 'دقيقة', 'دقيقتين', 'دقائق', 'دقيقة');
+  }
+
+  function arDayHour(d, h) {
+    if (d <= 0 && h <= 0) return 'أقل من ساعة';
+    if (d > 0 && h <= 0) return arDays(d);
+    if (d <= 0 && h > 0) return arHours(h);
+    return `${arDays(d)} و${arHours(h)}`;
+  }
+
+  function arHourMin(h, m) {
+    if (h <= 0) return arMins(m);
+    if (m <= 0) return arHours(h);
+    return `${arHours(h)} و${arMins(m)}`;
+  }
+
   const I18N = {
     en: {
       titlePrefix: 'Course',
@@ -400,9 +432,9 @@
       termBadge: 'الفصل الأول · 1448/1449',
       upToDate: 'محدّث',
       updatedJustNow: 'محدّث الآن',
-      updatedMinAgo: (m) => `تحديث قبل ${m} د`,
-      updatedHrAgo: (h) => `تحديث قبل ${h} س`,
-      updatedDayAgo: (d) => `تحديث قبل ${d} ي`,
+      updatedMinAgo: (m) => `تحديث قبل ${arMins(m)}`,
+      updatedHrAgo: (h) => `تحديث قبل ${arHours(h)}`,
+      updatedDayAgo: (d) => `تحديث قبل ${arDays(d)}`,
       statUpcoming: 'القادمة',
       statUpcomingSub: 'نشط',
       statSoon: 'خلال 48 ساعة',
@@ -466,10 +498,10 @@
       hwTagEndsIn: 'ينتهي خلال',
       hwTagStartsIn: 'يبدأ خلال',
       countdownLeft: (str) => `متبقي ${str}`,
-      countdownDaysHours: (d, h) => `متبقي ${d}ي ${h}س`,
+      countdownDaysHours: (d, h) => `متبقي ${arDayHour(d, h)}`,
       schedEndsIn: (str) => `ينتهي خلال ${str}`,
       schedStartsIn: (str) => `يبدأ خلال ${str}`,
-      schedInDaysHours: (d, h) => `بعد ${d}ي ${h}س`,
+      schedInDaysHours: (d, h) => `بعد ${arDayHour(d, h)}`,
       schedInClass: 'جارية الآن',
       schedToday: 'اليوم',
       schedTomorrow: 'غداً',
@@ -487,16 +519,13 @@
       hijriSuffix: 'هجري',
       sectionMeta: (sec, cr) => `شعبة ${sec} · ${cr} ساعات`,
       roomLabel: (room) => `قاعة ${room}`,
-      agoMin: (m) =>
-        m === 1 ? 'منذ دقيقة' : m === 2 ? 'منذ دقيقتين' : m <= 10 ? `منذ ${m} دقائق` : `منذ ${m} دقيقة`,
-      agoHrMin: (h, m) => `منذ ${h}س ${m}د`,
-      agoHr: (h) =>
-        h === 1 ? 'منذ ساعة' : h === 2 ? 'منذ ساعتين' : h <= 10 ? `منذ ${h} ساعات` : `منذ ${h} ساعة`,
-      agoDayHr: (d, h) => `منذ ${d}ي ${h}س`,
-      agoDay: (d) =>
-        d === 1 ? 'منذ يوم' : d === 2 ? 'منذ يومين' : d <= 10 ? `منذ ${d} أيام` : `منذ ${d} يوماً`,
+      agoMin: (m) => `منذ ${arMins(m)}`,
+      agoHrMin: (h, m) => `منذ ${arHourMin(h, m)}`,
+      agoHr: (h) => `منذ ${arHours(h)}`,
+      agoDayHr: (d, h) => `منذ ${arDayHour(d, h)}`,
+      agoDay: (d) => `منذ ${arDays(d)}`,
       pastDuePrefix: (ago) => `فات الموعد · ${ago}`,
-      hidesIn: (d, h) => `يختفي خلال ${d}ي ${h}س`,
+      hidesIn: (d, h) => `يختفي خلال ${arDayHour(d, h)}`,
       postedFallback: 'منشور',
       openInLms: 'فتح في البلاكبورد',
       openInLmsTitle: 'فتح صفحة التسليم في البلاكبورد',

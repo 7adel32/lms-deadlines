@@ -2383,7 +2383,8 @@ html[dir="rtl"] .retention-pill,
 html[dir="rtl"] .sync-pill,
 html[dir="rtl"] .file-new-badge,
 html[dir="rtl"] .hw-seg-tag,
-html[dir="rtl"] .lcd-retention {
+html[dir="rtl"] .lcd-retention,
+html[dir="rtl"] .lcd-countdown {
   font-family: 'IBM Plex Sans Arabic', 'JetBrains Mono', sans-serif;
   letter-spacing: 0;
   text-transform: none;

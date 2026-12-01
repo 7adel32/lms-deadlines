@@ -334,6 +334,10 @@ body {
   box-shadow: 0 0 6px rgba(16, 185, 129, 0.65);
 }
 
+.sync-pill.is-error {
+  color: var(--led-urgent);
+}
+
 .sync-pill.is-error .sync-dot {
   background: var(--led-urgent);
   box-shadow: 0 0 6px rgba(239, 68, 68, 0.65);
@@ -1492,14 +1496,17 @@ body.modal-open {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 10px 12px;
 }
 
 .ann-modal-top-right {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  flex-shrink: 0;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .ann-modal-close {

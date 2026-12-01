@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-11-30T21:38:21Z",
+  "generated_at": "2026-12-01T04:44:47Z",
   "courses": [
     {
       "slug": "601-csc",
@@ -302,16 +302,9 @@
       "course_full_name": "البرمجة المتقدمة وإطارات برمجة 605 CSC_شعبة(228)نظري",
       "doctor": "د. أحمد مباركي",
       "accent_index": 2,
-      "file_count": 10,
+      "file_count": 9,
       "folder_count": 5,
       "items": [
-        {
-          "type": "file",
-          "name": "CSC 605.pdf",
-          "url": "https://lms.ut.edu.sa/learn/api/public/v1/courses/_203644_1/contents/_2912748_1/attachments/_5078439_1/download",
-          "mime": "application/pdf",
-          "modified_iso": "2026-09-01T09:06:00Z"
-        },
         {
           "type": "file",
           "name": "Lecture_1.ipynb",

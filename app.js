@@ -494,14 +494,14 @@
       urgencySoon: 'قريباً',
       urgencyNormal: 'مجدول',
       urgencyPast: 'فات الموعد',
-      hwTagLeft: 'متبقي',
-      hwTagEndsIn: 'ينتهي خلال',
-      hwTagStartsIn: 'يبدأ خلال',
-      countdownLeft: (str) => `متبقي ${str}`,
-      countdownDaysHours: (d, h) => `متبقي ${arDayHour(d, h)}`,
-      schedEndsIn: (str) => `ينتهي خلال ${str}`,
-      schedStartsIn: (str) => `يبدأ خلال ${str}`,
-      schedInDaysHours: (d, h) => `بعد ${arDayHour(d, h)}`,
+      hwTagLeft: 'LEFT',
+      hwTagEndsIn: 'ENDS IN',
+      hwTagStartsIn: 'STARTS IN',
+      countdownLeft: (str) => `${str} left`,
+      countdownDaysHours: (d, h) => `${d}d ${h}h left`,
+      schedEndsIn: (str) => `Ends in ${str}`,
+      schedStartsIn: (str) => `Starts in ${str}`,
+      schedInDaysHours: (d, h) => `In ${d}d ${h}h`,
       schedInClass: 'جارية الآن',
       schedToday: 'اليوم',
       schedTomorrow: 'غداً',
@@ -516,16 +516,16 @@
         Saturday: 'السبت',
       },
       finalExamTitle: 'الاختبار النهائي',
-      hijriSuffix: 'هجري',
+      hijriSuffix: 'HIJRI',
       sectionMeta: (sec, cr) => `شعبة ${sec} · ${cr} ساعات`,
-      roomLabel: (room) => `قاعة ${room}`,
+      roomLabel: (room) => `Room ${room}`,
       agoMin: (m) => `منذ ${arMins(m)}`,
-      agoHrMin: (h, m) => `منذ ${arHourMin(h, m)}`,
+      agoHrMin: (h, m) => `${h}h ${m}m ago`,
       agoHr: (h) => `منذ ${arHours(h)}`,
-      agoDayHr: (d, h) => `منذ ${arDayHour(d, h)}`,
+      agoDayHr: (d, h) => `${d}d ${h}h ago`,
       agoDay: (d) => `منذ ${arDays(d)}`,
-      pastDuePrefix: (ago) => `فات الموعد · ${ago}`,
-      hidesIn: (d, h) => `يختفي خلال ${arDayHour(d, h)}`,
+      pastDuePrefix: (ago) => `PAST DUE · ${ago}`,
+      hidesIn: (d, h) => `Hides in ${d}d ${h}h`,
       postedFallback: 'منشور',
       openInLms: 'فتح في البلاكبورد',
       openInLmsTitle: 'فتح صفحة التسليم في البلاكبورد',
@@ -1022,10 +1022,10 @@
     return state.lang === 'ar' ? 'ar-SA-u-ca-gregory-nu-latn' : 'en-US';
   }
 
-  function formatAstTimestamp(ms) {
+  function formatAstTimestamp(ms, forceEn = false) {
     if (!Number.isFinite(ms)) return '';
     const dt = new Date(ms);
-    const locale = getDateLocale();
+    const locale = forceEn ? 'en-US' : getDateLocale();
     const dateFmt = new Intl.DateTimeFormat(locale, {
       timeZone: AST_TIMEZONE,
       weekday: 'short',
@@ -1280,11 +1280,11 @@
 
     let agoStr;
     if (elapsed < HOUR_MS) {
-      agoStr = copy.agoMin(Math.max(1, minsAgo));
+      agoStr = `${Math.max(1, minsAgo)}m ago`;
     } else if (elapsed < DAY_MS) {
-      agoStr = copy.agoHrMin(hoursAgo, minsAgo);
+      agoStr = `${hoursAgo}h ${minsAgo}m ago`;
     } else {
-      agoStr = copy.agoDayHr(daysAgo, hoursAgo);
+      agoStr = `${daysAgo}d ${hoursAgo}h ago`;
     }
 
     const hideLeft = Math.max(0, PAST_DUE_WINDOW_MS - elapsed);
@@ -1507,7 +1507,7 @@
     const timing = describeTiming(item.dueMs, nowMs);
     const accentClass = `accent-${item.accent_index % 6}`;
     const pastClass = timing.isPast ? ' is-past' : '';
-    const formattedDate = formatAstTimestamp(item.dueMs);
+    const formattedDate = formatAstTimestamp(item.dueMs, true);
     const lmsUrl = isSafeHttpUrl(item.lms_url) ? item.lms_url.trim() : '';
     const lmsLinkHtml = lmsUrl
       ? `
@@ -2057,7 +2057,7 @@
     const timing = describeTiming(item.dueMs, nowMs);
     const accentClass = `accent-${item.accent_index % 6}`;
     const pastClass = timing.isPast ? ' is-past' : '';
-    const dateFmt = new Intl.DateTimeFormat(getDateLocale(), {
+    const dateFmt = new Intl.DateTimeFormat('en-US', {
       timeZone: AST_TIMEZONE,
       weekday: 'short',
       month: 'short',

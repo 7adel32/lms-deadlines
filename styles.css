@@ -2381,13 +2381,16 @@ html[dir="rtl"] .course-msg-pill,
 html[dir="rtl"] .ann-flag-pill,
 html[dir="rtl"] .retention-pill,
 html[dir="rtl"] .sync-pill,
-html[dir="rtl"] .file-new-badge,
-html[dir="rtl"] .hw-seg-tag,
-html[dir="rtl"] .lcd-retention,
-html[dir="rtl"] .lcd-countdown {
+html[dir="rtl"] .file-new-badge {
   font-family: 'IBM Plex Sans Arabic', 'JetBrains Mono', sans-serif;
   letter-spacing: 0;
   text-transform: none;
+}
+
+html[dir="rtl"] .card-lcd {
+  direction: ltr;
+  text-align: left;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
 html[dir="rtl"] .title-dropdown-tray {

@@ -1551,7 +1551,7 @@
             <span class="lcd-countdown js-countdown">${renderCountdownHtml(timing, nowMs)}</span>
             <span class="lcd-retention js-retention">${escapeHtml(timing.retentionText)}</span>
           </div>
-          <div class="lcd-datetime">${escapeHtml(formattedDate)}</div>
+          <div class="lcd-datetime">${formattedDate}</div>
         </div>
 
         <div class="card-footer-row">
@@ -2060,7 +2060,7 @@
       day: 'numeric',
       year: 'numeric',
     });
-    const formattedDate = `${dateFmt.format(new Date(item.dueMs))} · ${item.time_range}`;
+    const formattedDate = `${dateFmt.format(new Date(item.dueMs))} · <span dir="ltr" style="unicode-bidi:isolate">${escapeHtml(item.time_range)}</span>`;
     const titleText = item.title === 'Final Exam' ? copy.finalExamTitle : item.title;
 
     return `
@@ -2097,7 +2097,7 @@
             <span class="lcd-countdown js-countdown">${renderCountdownHtml(timing, nowMs)}</span>
             <span class="lcd-retention">${escapeHtml(item.hijri_date)} ${escapeHtml(copy.hijriSuffix)}</span>
           </div>
-          <div class="lcd-datetime">${escapeHtml(formattedDate)}</div>
+          <div class="lcd-datetime">${formattedDate}</div>
         </div>
       </article>
     `;
@@ -2574,11 +2574,22 @@
     return haystack.includes(query);
   }
 
+  function formatScheduleTimeRange(timeRange) {
+    if (state.lang === 'ar') {
+      const arTime = String(timeRange || '')
+        .replace(/\bAM\b/gi, 'ص')
+        .replace(/\bPM\b/gi, 'م');
+      return escapeHtml(arTime);
+    }
+    return `<span dir="ltr" style="unicode-bidi:isolate">${escapeHtml(timeRange)}</span>`;
+  }
+
   function renderScheduleCardHtml(item, nowMs, staggerIndex) {
     const copy = tr();
     const timing = describeWeeklyClass(item, nowMs);
     const accentClass = `accent-${item.accent_index % 6}`;
     const dayLabel = (copy.dayNames && copy.dayNames[item.day_name]) || item.day_name;
+    const timeRangeHtml = formatScheduleTimeRange(item.time_range);
     return `
       <article
         class="deadline-card schedule-card subject-row-card ${accentClass}"
@@ -2613,7 +2624,7 @@
             <span class="lcd-countdown js-sched-countdown">${renderCountdownHtml(timing, nowMs)}</span>
             <span class="lcd-retention">${escapeHtml(copy.roomLabel(item.room))}</span>
           </div>
-          <div class="lcd-datetime">${escapeHtml(item.time_range)}</div>
+          <div class="lcd-datetime">${timeRangeHtml}</div>
         </div>
       </article>
     `;

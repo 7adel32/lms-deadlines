@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-01T07:49:27Z",
+  "generated_at": "2026-12-01T14:20:29Z",
   "past_due_retention_days": 5,
   "courses": [
     {
@@ -52,6 +52,18 @@
       "due_iso": "2026-11-27T20:59:00Z",
       "accent_index": 0,
       "lms_url": "https://lms.ut.edu.sa/ultra/redirect?redirectType=nautilus&courseId=_203638_1&contentId=_2954467_1&parentId=_2868579_1"
+    },
+    {
+      "id": "5c2477c3ecbb",
+      "title": "Quiz 2",
+      "course_slug": "605-csc",
+      "course_code": "605 CSC",
+      "course_short_name": "البرمجة المتقدمة وإطارات برمجة",
+      "course_full_name": "البرمجة المتقدمة وإطارات برمجة 605 CSC_شعبة(228)نظري",
+      "doctor": "د. أحمد مباركي",
+      "due_iso": "2026-12-01T14:25:00Z",
+      "accent_index": 2,
+      "lms_url": "https://lms.ut.edu.sa/ultra/redirect?redirectType=nautilus&courseId=_203644_1&contentId=_2970416_1&parentId=_2868597_1"
     },
     {
       "id": "1efa4de1f2d9",

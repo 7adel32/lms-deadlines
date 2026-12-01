@@ -8,6 +8,7 @@
   const PAST_DUE_WINDOW_MS = 5 * DAY_MS;
   const WEEK_MS = 7 * DAY_MS;
   const RECENT_FILE_WINDOW_MS = 5 * DAY_MS;
+  const FLAGGED_BANNER_WINDOW_MS = 14 * DAY_MS;
 
   // Static course final exams (fixed official schedule, never overwritten by LMS sync)
   const STATIC_FINAL_EXAMS = [
@@ -146,6 +147,7 @@
   ];
 
   const state = {
+    lang: 'en', // 'en' | 'ar'
     activeView: 'deadlines', // 'deadlines' | 'announcements' | 'final-exams' | 'files' | 'schedule'
     viewMenuOpen: false,
     courses: [],
@@ -163,6 +165,7 @@
     filesError: null,
     selectedCourse: null, // null = All Courses
     showPastDue: true,
+    flaggedOnly: false,
     onlyRecentFiles: false,
     searchQuery: '',
     collapsedFolders: new Set(),
@@ -170,22 +173,425 @@
     lastFocusedCard: null,
   };
 
+  const I18N = {
+    en: {
+      titlePrefix: 'Course',
+      viewDeadlines: 'Deadlines',
+      viewAnnouncements: 'Announcements',
+      viewExams: 'Final Exams',
+      viewFiles: 'Files',
+      viewSchedule: 'Schedule',
+      pageTitleDeadlines: 'Course Deadlines — LMS Board',
+      pageTitleAnnouncements: 'Course Announcements — LMS Board',
+      pageTitleExams: 'Course Final Exams — LMS Board',
+      pageTitleFiles: 'Course Files — LMS Board',
+      pageTitleSchedule: 'Weekly Schedule — LMS Board',
+      pastDueBtn: (days) => `Past Due (${days}d)`,
+      pastDueTitle: (days) => `Toggle past-due items kept for ${days} days`,
+      flaggedBtn: 'Quiz / Date',
+      flaggedBtnTitle: 'Show only announcements mentioning quizzes, exams, or dates',
+      recentFilesBtn: 'New (5d)',
+      recentFilesTitle: 'Show only files uploaded in the last 5 days',
+      langBadge: 'AR',
+      langLabel: 'عربي',
+      langTitle: 'Switch to Arabic (العربية)',
+      darkMode: 'Dark Mode',
+      lightMode: 'Light Mode',
+      themeTitle: 'Switch between Light Mode and Dark Mode',
+      exportIcs: 'Export .ics',
+      exportTitle: 'Download .ics calendar file for currently filtered upcoming deadlines',
+      addToHome: 'Add to Home',
+      addToHomeTitle: 'Add LMS Board shortcut to your home screen',
+      filterLabel: 'FILTER',
+      allCourses: 'All Courses',
+      clearSearch: 'Clear',
+      retryFeed: 'Retry Feed',
+      resetFilters: 'Reset Filters',
+      collapseAll: 'Collapse All',
+      expandAll: 'Expand All',
+      loadingFeed: 'Loading feed…',
+      feedOffline: 'Feed offline',
+      fixedSchedule: 'Fixed schedule',
+      termBadge: 'Term 1 · 1448/1449',
+      upToDate: 'Up to date',
+      updatedJustNow: 'Updated just now',
+      updatedMinAgo: (m) => `Updated ${m}m ago`,
+      updatedHrAgo: (h) => `Updated ${h}h ago`,
+      updatedDayAgo: (d) => `Updated ${d}d ago`,
+      statUpcoming: 'UPCOMING',
+      statUpcomingSub: 'active',
+      statSoon: 'DUE ≤ 48H',
+      statSoonSub: 'priority',
+      statPast: (days) => `PAST DUE ≤ ${days}D`,
+      statPastSub: 'retained',
+      statAnnTotal: 'TOTAL',
+      statAnnTotalSub: 'posted',
+      statAnnWeek: 'THIS WEEK',
+      statAnnWeekSub: '≤ 7 days',
+      statAnnCourses: 'COURSES',
+      statAnnCoursesSub: 'active',
+      statExams: 'EXAMS',
+      statExamsSub: 'scheduled',
+      statExamsUpcoming: 'UPCOMING',
+      statExamsUpcomingSub: 'remaining',
+      statExamsCourses: 'COURSES',
+      statExamsCoursesSub: 'covered',
+      statFiles: 'FILES',
+      statFilesSub: 'available',
+      statFolders: 'FOLDERS',
+      statFoldersSub: 'sections',
+      statFilesCourses: 'COURSES',
+      statFilesCoursesSub: 'active',
+      statClasses: 'CLASSES',
+      statClassesSub: 'weekly',
+      statToday: 'TODAY',
+      statTodaySub: 'sessions',
+      statCredits: 'CREDITS',
+      statCreditsSub: 'hours',
+      searchDeadlinesLabel: 'Filter deadlines by title, course, or instructor',
+      searchDeadlinesPlaceholder: 'Filter by task, course code, or instructor…',
+      searchAnnsLabel: 'Search announcements by title, body, course, or lecturer',
+      searchAnnsPlaceholder: 'Search announcements by title, body, course, or lecturer…',
+      searchExamsLabel: 'Filter final exams by course, date, or instructor',
+      searchExamsPlaceholder: 'Filter final exams by course, date, or instructor…',
+      searchFilesLabel: 'Filter files by filename, folder, course, or instructor',
+      searchFilesPlaceholder: 'Filter files by name, folder, course, or instructor…',
+      searchScheduleLabel: 'Filter weekly schedule by course, day, room, or instructor',
+      searchSchedulePlaceholder: 'Filter schedule by course, day, room, or instructor…',
+      upcomingHeading: 'Upcoming Deadlines',
+      pastHeading: 'Recently Past Due',
+      keptDays: (days) => `Kept ${days} Days`,
+      announcementsHeading: 'Lecturer Announcements',
+      flaggedBannerHeading: 'Mentioned in Announcements',
+      flaggedBannerViewAll: 'View all',
+      examsHeading: 'Final Exams',
+      filesHeading: 'Course Files',
+      scheduleHeading: 'Weekly Class Schedule',
+      itemCount: (n) => `${n} item${n === 1 ? '' : 's'}`,
+      postCount: (n) => `${n} post${n === 1 ? '' : 's'}`,
+      examCount: (n) => `${n} exam${n === 1 ? '' : 's'}`,
+      fileCount: (n) => `${n} file${n === 1 ? '' : 's'}`,
+      folderCount: (n) => `${n} folder${n === 1 ? '' : 's'}`,
+      classCount: (n) => `${n} class${n === 1 ? '' : 'es'}`,
+      urgencyUrgent: 'Due < 24h',
+      urgencySoon: 'Due Soon',
+      urgencyNormal: 'Scheduled',
+      urgencyPast: 'Past Due',
+      hwTagLeft: 'LEFT',
+      hwTagEndsIn: 'ENDS IN',
+      hwTagStartsIn: 'STARTS IN',
+      countdownLeft: (str) => `${str} left`,
+      countdownDaysHours: (d, h) => `${d}d ${h}h left`,
+      schedEndsIn: (str) => `Ends in ${str}`,
+      schedStartsIn: (str) => `Starts in ${str}`,
+      schedInDaysHours: (d, h) => `In ${d}d ${h}h`,
+      schedInClass: 'In Class',
+      schedToday: 'Today',
+      schedTomorrow: 'Tomorrow',
+      schedWeekly: 'Weekly',
+      dayNames: {
+        Sunday: 'Sunday',
+        Monday: 'Monday',
+        Tuesday: 'Tuesday',
+        Wednesday: 'Wednesday',
+        Thursday: 'Thursday',
+        Friday: 'Friday',
+        Saturday: 'Saturday',
+      },
+      finalExamTitle: 'Final Exam',
+      hijriSuffix: 'HIJRI',
+      sectionMeta: (sec, cr) => `Section ${sec} · ${cr}h`,
+      roomLabel: (room) => `Room ${room}`,
+      agoMin: (m) => `${m}m ago`,
+      agoHrMin: (h, m) => `${h}h ${m}m ago`,
+      agoHr: (h) => `${h}h ago`,
+      agoDayHr: (d, h) => `${d}d ${h}h ago`,
+      agoDay: (d) => `${d}d ago`,
+      pastDuePrefix: (ago) => `PAST DUE · ${ago}`,
+      hidesIn: (d, h) => `Hides in ${d}d ${h}h`,
+      postedFallback: 'Posted',
+      tzAbbr: 'AST',
+      openInLms: 'Open in LMS',
+      openInLmsTitle: 'Open submission page in LMS',
+      downloadBtn: 'Download',
+      downloadBbPrefix: 'Download from Blackboard: ',
+      newBadge: 'NEW',
+      newFileTitle: 'Uploaded within the last 5 days',
+      courseMessageAll: 'Course Message · All',
+      courseMessageTitle: 'Lecturer course message addressed to all students',
+      flagQuiz: 'Quiz / Exam',
+      flagDate: 'Date Mentioned',
+      flagBoth: 'Quiz · Date',
+      flagQuizTitle: 'This announcement mentions a quiz or exam',
+      flagDateTitle: 'This announcement mentions a deadline, presentation, or schedule change',
+      flagBothTitle: 'This announcement mentions a quiz/exam and a date or schedule change',
+      defaultInstructor: 'Course Instructor',
+      defaultLecturer: 'Course Lecturer',
+      externalLink: 'External Link',
+      attachmentPrefix: 'Attachment on Blackboard: ',
+      openAnnAria: (title) => `Open announcement: ${title}`,
+      closeAnnAria: 'Close announcement',
+      errDeadlinesTitle: 'Could not load deadlines feed',
+      errAnnsTitle: 'Could not load announcements feed',
+      errFilesTitle: 'Could not load course files',
+      emptyDeadlinesTitle: 'No matching deadlines',
+      emptyDeadlinesHiddenPast: (n) =>
+        `No upcoming deadlines match right now, and ${n} recently past-due item${n === 1 ? ' is' : 's are'} hidden.`,
+      emptyDeadlinesFiltered: 'No deadlines match the selected course or search filter.',
+      emptyDeadlinesDefault: 'No upcoming or 5-day past-due deadlines are currently posted.',
+      emptyAnnsTitle: 'No matching announcements',
+      emptyAnnsFlagged: 'No quiz or date-mentioned announcements match this filter.',
+      emptyAnnsFiltered: 'No lecturer announcements match the selected course or search filter.',
+      emptyAnnsDefault: 'No current-term lecturer announcements are currently posted.',
+      emptyExamsTitle: 'No matching final exams',
+      emptyExamsFiltered: 'No final exams match the selected course or search filter.',
+      emptyExamsDefault: 'No final exams are currently scheduled.',
+      emptyFilesTitle: 'No matching course files',
+      emptyFilesRecent: 'No files were uploaded in the last 5 days for this selection.',
+      emptyFilesFiltered: 'No Blackboard files match the selected course or search filter.',
+      emptyFilesDefault: 'No course files are currently synced from Blackboard.',
+      emptyScheduleTitle: 'No matching classes',
+      emptyScheduleFiltered: 'No scheduled classes match the selected course or search filter.',
+      emptyScheduleDefault: 'No weekly classes are configured.',
+      footerExams: 'Official final exam schedule · 16:30 – 18:30 AST · الدراسات العليا - طلاب',
+      footerSchedule: 'Weekly class timetable · Sun–Wed · 5:00 PM – 7:30 PM AST',
+      footerAnnsWithDate: (stamp) => `Last change: ${stamp} · Current-term course announcements`,
+      footerFilesWithDate: (stamp) =>
+        `Last change: ${stamp} · Direct Blackboard links (requires LMS sign-in)`,
+      footerDeadlinesWithDate: (stamp, days) =>
+        `Last change: ${stamp} · Retention: ${days} days past due`,
+      footerAnnsDefault: 'Current-term course announcements',
+      footerFilesDefault: 'Direct Blackboard links (requires LMS sign-in)',
+      footerDeadlinesDefault: (days) => `Retention window: ${days} days past due`,
+    },
+    ar: {
+      titlePrefix: 'المقررات',
+      viewDeadlines: 'مواعيد',
+      viewAnnouncements: 'إعلانات',
+      viewExams: 'اختبارات',
+      viewFiles: 'ملفات',
+      viewSchedule: 'جدول',
+      pageTitleDeadlines: 'مواعيد المقررات',
+      pageTitleAnnouncements: 'إعلانات المقررات',
+      pageTitleExams: 'اختبارات المقررات النهائية',
+      pageTitleFiles: 'ملفات المقررات',
+      pageTitleSchedule: 'جدول المقررات الأسبوعي',
+      pastDueBtn: (days) => `متأخرة (${days} أيام)`,
+      pastDueTitle: (days) => `إظهار أو إخفاء المواعيد المتأخرة المحفوظة لمدة ${days} أيام`,
+      flaggedBtn: 'اختبار / موعد',
+      flaggedBtnTitle: 'عرض الإعلانات التي تذكر اختبارات أو مواعيد فقط',
+      recentFilesBtn: 'جديد (5 أيام)',
+      recentFilesTitle: 'عرض الملفات المرفوعة خلال آخر 5 أيام فقط',
+      langBadge: 'EN',
+      langLabel: 'English',
+      langTitle: 'Switch to English',
+      darkMode: 'الوضع الداكن',
+      lightMode: 'الوضع الفاتح',
+      themeTitle: 'التبديل بين الوضع الفاتح والوضع الداكن',
+      exportIcs: 'تصدير .ics',
+      exportTitle: 'تنزيل ملف التقويم .ics للمواعيد القادمة المصفّاة حالياً',
+      addToHome: 'إضافة للشاشة',
+      addToHomeTitle: 'إضافة اختصار لوحة المقررات إلى الشاشة الرئيسية',
+      filterLabel: 'تصفية',
+      allCourses: 'جميع المقررات',
+      clearSearch: 'مسح',
+      retryFeed: 'إعادة المحاولة',
+      resetFilters: 'إعادة ضبط التصفية',
+      collapseAll: 'طي الكل',
+      expandAll: 'توسيع الكل',
+      loadingFeed: 'جارٍ تحميل البيانات…',
+      feedOffline: 'تعذّر الاتصال',
+      fixedSchedule: 'جدول ثابت',
+      termBadge: 'الفصل الأول · 1448/1449',
+      upToDate: 'محدّث',
+      updatedJustNow: 'محدّث الآن',
+      updatedMinAgo: (m) => `تحديث قبل ${m} د`,
+      updatedHrAgo: (h) => `تحديث قبل ${h} س`,
+      updatedDayAgo: (d) => `تحديث قبل ${d} ي`,
+      statUpcoming: 'القادمة',
+      statUpcomingSub: 'نشط',
+      statSoon: 'خلال 48 ساعة',
+      statSoonSub: 'أولوية',
+      statPast: (days) => `متأخرة ≤ ${days} أيام`,
+      statPastSub: 'محفوظة',
+      statAnnTotal: 'الإجمالي',
+      statAnnTotalSub: 'منشور',
+      statAnnWeek: 'هذا الأسبوع',
+      statAnnWeekSub: '≤ 7 أيام',
+      statAnnCourses: 'المقررات',
+      statAnnCoursesSub: 'نشط',
+      statExams: 'الاختبارات',
+      statExamsSub: 'مجدول',
+      statExamsUpcoming: 'القادمة',
+      statExamsUpcomingSub: 'متبقي',
+      statExamsCourses: 'المقررات',
+      statExamsCoursesSub: 'مشمول',
+      statFiles: 'الملفات',
+      statFilesSub: 'متاح',
+      statFolders: 'المجلدات',
+      statFoldersSub: 'أقسام',
+      statFilesCourses: 'المقررات',
+      statFilesCoursesSub: 'نشط',
+      statClasses: 'المحاضرات',
+      statClassesSub: 'أسبوعياً',
+      statToday: 'اليوم',
+      statTodaySub: 'حصص',
+      statCredits: 'الساعات',
+      statCreditsSub: 'معتمدة',
+      searchDeadlinesLabel: 'تصفية المواعيد حسب العنوان أو المقرر أو الأستاذ',
+      searchDeadlinesPlaceholder: 'ابحث بعنوان المهمة أو رمز المقرر أو الأستاذ…',
+      searchAnnsLabel: 'البحث في الإعلانات حسب العنوان أو النص أو المقرر أو المحاضر',
+      searchAnnsPlaceholder: 'ابحث في الإعلانات حسب العنوان أو النص أو المقرر أو المحاضر…',
+      searchExamsLabel: 'تصفية الاختبارات النهائية حسب المقرر أو التاريخ أو الأستاذ',
+      searchExamsPlaceholder: 'ابحث في الاختبارات حسب المقرر أو التاريخ أو الأستاذ…',
+      searchFilesLabel: 'تصفية الملفات حسب اسم الملف أو المجلد أو المقرر أو الأستاذ',
+      searchFilesPlaceholder: 'ابحث في الملفات بالاسم أو المجلد أو المقرر أو الأستاذ…',
+      searchScheduleLabel: 'تصفية الجدول الأسبوعي حسب المقرر أو اليوم أو القاعة أو الأستاذ',
+      searchSchedulePlaceholder: 'ابحث في الجدول حسب المقرر أو اليوم أو القاعة أو الأستاذ…',
+      upcomingHeading: 'المواعيد القادمة',
+      pastHeading: 'متأخرة مؤخراً',
+      keptDays: (days) => `محفوظة ${days} أيام`,
+      announcementsHeading: 'إعلانات المحاضرين',
+      flaggedBannerHeading: 'اختبارات ومواعيد مذكورة في الإعلانات',
+      flaggedBannerViewAll: 'عرض الكل',
+      examsHeading: 'الاختبارات النهائية',
+      filesHeading: 'ملفات المقررات',
+      scheduleHeading: 'الجدول الدراسي الأسبوعي',
+      itemCount: (n) => (n === 1 ? 'عنصر واحد' : n === 2 ? 'عنصران' : `${n} عناصر`),
+      postCount: (n) => (n === 1 ? 'إعلان واحد' : n === 2 ? 'إعلانان' : `${n} إعلانات`),
+      examCount: (n) => (n === 1 ? 'اختبار واحد' : n === 2 ? 'اختباران' : `${n} اختبارات`),
+      fileCount: (n) => (n === 1 ? 'ملف واحد' : n === 2 ? 'ملفان' : `${n} ملفات`),
+      folderCount: (n) => (n === 1 ? 'مجلد واحد' : n === 2 ? 'مجلدان' : `${n} مجلدات`),
+      classCount: (n) => (n === 1 ? 'محاضرة واحدة' : n === 2 ? 'محاضرتان' : `${n} محاضرات`),
+      urgencyUrgent: 'أقل من 24 ساعة',
+      urgencySoon: 'قريباً',
+      urgencyNormal: 'مجدول',
+      urgencyPast: 'فات الموعد',
+      hwTagLeft: 'متبقي',
+      hwTagEndsIn: 'ينتهي خلال',
+      hwTagStartsIn: 'يبدأ خلال',
+      countdownLeft: (str) => `متبقي ${str}`,
+      countdownDaysHours: (d, h) => `متبقي ${d}ي ${h}س`,
+      schedEndsIn: (str) => `ينتهي خلال ${str}`,
+      schedStartsIn: (str) => `يبدأ خلال ${str}`,
+      schedInDaysHours: (d, h) => `بعد ${d}ي ${h}س`,
+      schedInClass: 'جارية الآن',
+      schedToday: 'اليوم',
+      schedTomorrow: 'غداً',
+      schedWeekly: 'أسبوعي',
+      dayNames: {
+        Sunday: 'الأحد',
+        Monday: 'الاثنين',
+        Tuesday: 'الثلاثاء',
+        Wednesday: 'الأربعاء',
+        Thursday: 'الخميس',
+        Friday: 'الجمعة',
+        Saturday: 'السبت',
+      },
+      finalExamTitle: 'الاختبار النهائي',
+      hijriSuffix: 'هجري',
+      sectionMeta: (sec, cr) => `شعبة ${sec} · ${cr} ساعات`,
+      roomLabel: (room) => `قاعة ${room}`,
+      agoMin: (m) => `منذ ${m} د`,
+      agoHrMin: (h, m) => `منذ ${h}س ${m}د`,
+      agoHr: (h) => `منذ ${h} س`,
+      agoDayHr: (d, h) => `منذ ${d}ي ${h}س`,
+      agoDay: (d) => `منذ ${d} ي`,
+      pastDuePrefix: (ago) => `فات الموعد · ${ago}`,
+      hidesIn: (d, h) => `يختفي خلال ${d}ي ${h}س`,
+      postedFallback: 'منشور',
+      tzAbbr: 'ت.س',
+      openInLms: 'فتح في البلاكبورد',
+      openInLmsTitle: 'فتح صفحة التسليم في البلاكبورد',
+      downloadBtn: 'تنزيل',
+      downloadBbPrefix: 'تنزيل من البلاكبورد: ',
+      newBadge: 'جديد',
+      newFileTitle: 'مرفوع خلال آخر 5 أيام',
+      courseMessageAll: 'رسالة المقرر · للجميع',
+      courseMessageTitle: 'رسالة من محاضر المقرر موجّهة لجميع الطلبة',
+      flagQuiz: 'اختبار / كويز',
+      flagDate: 'موعد مذكور',
+      flagBoth: 'اختبار · موعد',
+      flagQuizTitle: 'يتضمن هذا الإعلان إشارة إلى اختبار أو كويز',
+      flagDateTitle: 'يتضمن هذا الإعلان إشارة إلى موعد تسليم أو عرض أو تعديل جدول',
+      flagBothTitle: 'يتضمن هذا الإعلان إشارة إلى اختبار وموعد أو تعديل جدول',
+      defaultInstructor: 'أستاذ المقرر',
+      defaultLecturer: 'محاضر المقرر',
+      externalLink: 'رابط خارجي',
+      attachmentPrefix: 'مرفق على البلاكبورد: ',
+      openAnnAria: (title) => `فتح الإعلان: ${title}`,
+      closeAnnAria: 'إغلاق الإعلان',
+      errDeadlinesTitle: 'تعذّر تحميل بيانات المواعيد',
+      errAnnsTitle: 'تعذّر تحميل بيانات الإعلانات',
+      errFilesTitle: 'تعذّر تحميل ملفات المقررات',
+      emptyDeadlinesTitle: 'لا توجد مواعيد مطابقة',
+      emptyDeadlinesHiddenPast: (n) =>
+        `لا توجد مواعيد قادمة مطابقة حالياً، ويوجد ${n} ${n === 1 ? 'موعد متأخر مخفي' : 'مواعيد متأخرة مخفية'}.`,
+      emptyDeadlinesFiltered: 'لا توجد مواعيد تطابق المقرر أو البحث المحدد.',
+      emptyDeadlinesDefault: 'لا توجد مواعيد قادمة أو متأخرة خلال آخر 5 أيام حالياً.',
+      emptyAnnsTitle: 'لا توجد إعلانات مطابقة',
+      emptyAnnsFlagged: 'لا توجد إعلانات تتضمن اختبارات أو مواعيد تطابق التصفية الحالية.',
+      emptyAnnsFiltered: 'لا توجد إعلانات تطابق المقرر أو البحث المحدد.',
+      emptyAnnsDefault: 'لا توجد إعلانات منشورة للمقررات في الفصل الحالي.',
+      emptyExamsTitle: 'لا توجد اختبارات نهائية مطابقة',
+      emptyExamsFiltered: 'لا توجد اختبارات نهائية تطابق المقرر أو البحث المحدد.',
+      emptyExamsDefault: 'لا توجد اختبارات نهائية مجدولة حالياً.',
+      emptyFilesTitle: 'لا توجد ملفات مطابقة',
+      emptyFilesRecent: 'لم تُرفع ملفات خلال آخر 5 أيام لهذا التحديد.',
+      emptyFilesFiltered: 'لا توجد ملفات تطابق المقرر أو البحث المحدد.',
+      emptyFilesDefault: 'لا توجد ملفات متاحة حالياً من البلاكبورد.',
+      emptyScheduleTitle: 'لا توجد محاضرات مطابقة',
+      emptyScheduleFiltered: 'لا توجد محاضرات تطابق المقرر أو البحث المحدد.',
+      emptyScheduleDefault: 'لا توجد محاضرات أسبوعية مضافة حالياً.',
+      footerExams: 'جدول الاختبارات النهائية الرسمي · 16:30 – 18:30 ت.س · الدراسات العليا - طلاب',
+      footerSchedule: 'الجدول الدراسي الأسبوعي · الأحد–الأربعاء · 5:00 م – 7:30 م ت.س',
+      footerAnnsWithDate: (stamp) => `آخر تحديث: ${stamp} · إعلانات المقررات للفصل الحالي`,
+      footerFilesWithDate: (stamp) =>
+        `آخر تحديث: ${stamp} · روابط مباشرة للبلاكبورد (يتطلب تسجيل الدخول)`,
+      footerDeadlinesWithDate: (stamp, days) =>
+        `آخر تحديث: ${stamp} · حفظ المتأخر: ${days} أيام`,
+      footerAnnsDefault: 'إعلانات المقررات للفصل الحالي',
+      footerFilesDefault: 'روابط مباشرة للبلاكبورد (يتطلب تسجيل الدخول)',
+      footerDeadlinesDefault: (days) => `مدة حفظ المواعيد المتأخرة: ${days} أيام`,
+    },
+  };
+
+  function tr() {
+    return I18N[state.lang] || I18N.en;
+  }
+
   const els = {
     syncStatus: document.getElementById('sync-status'),
     syncText: document.getElementById('sync-text'),
+    siteTitlePrefix: document.getElementById('site-title-prefix'),
     viewSwitcher: document.getElementById('view-switcher'),
     btnViewMenu: document.getElementById('btn-view-menu'),
     viewMenuLabel: document.getElementById('view-menu-label'),
     viewMenuList: document.getElementById('view-menu-list'),
+    viewOptDeadlines: document.getElementById('view-opt-deadlines'),
+    viewOptAnnouncements: document.getElementById('view-opt-announcements'),
+    viewOptExams: document.getElementById('view-opt-exams'),
+    viewOptFiles: document.getElementById('view-opt-files'),
+    viewOptSchedule: document.getElementById('view-opt-schedule'),
     btnPastDue: document.getElementById('btn-past-due'),
+    pastDueBtnLabel: document.getElementById('past-due-btn-label'),
     pastDueBtnCount: document.getElementById('past-due-btn-count'),
+    btnFlaggedOnly: document.getElementById('btn-flagged-only'),
+    flaggedBtnLabel: document.getElementById('flagged-btn-label'),
+    flaggedBtnCount: document.getElementById('flagged-btn-count'),
     btnRecentFiles: document.getElementById('btn-recent-files'),
+    recentFilesBtnLabel: document.getElementById('recent-files-btn-label'),
     recentFilesBtnCount: document.getElementById('recent-files-btn-count'),
+    btnLang: document.getElementById('btn-lang'),
+    langBadge: document.getElementById('lang-badge'),
+    langLabel: document.getElementById('lang-label'),
     btnTheme: document.getElementById('btn-theme'),
     themeIcon: document.getElementById('theme-icon'),
     themeLabel: document.getElementById('theme-label'),
     btnExportAll: document.getElementById('btn-export-all'),
+    exportBtnLabel: document.getElementById('export-btn-label'),
     btnInstallApp: document.getElementById('btn-install-app'),
+    installBtnLabel: document.getElementById('install-btn-label'),
     statLabel1: document.getElementById('stat-label-1'),
     statLabel2: document.getElementById('stat-label-2'),
     statLabel3: document.getElementById('stat-label-3'),
@@ -201,6 +607,7 @@
     btnClearSearch: document.getElementById('btn-clear-search'),
     filterDeck: document.getElementById('filter-deck'),
     btnToggleFilters: document.getElementById('btn-toggle-filters'),
+    filterSectionLabel: document.getElementById('filter-section-label'),
     filterActiveSummary: document.getElementById('filter-active-summary'),
     courseRack: document.getElementById('course-rack'),
     loadingState: document.getElementById('loading-state'),
@@ -208,23 +615,35 @@
     errorTitle: document.getElementById('error-title'),
     errorMessage: document.getElementById('error-message'),
     btnRetry: document.getElementById('btn-retry'),
+    flaggedAnnBanner: document.getElementById('flagged-ann-banner'),
+    flaggedBannerHeading: document.getElementById('flagged-banner-heading'),
+    flaggedBannerBadge: document.getElementById('flagged-banner-badge'),
+    btnViewFlaggedAnns: document.getElementById('btn-view-flagged-anns'),
+    flaggedBannerList: document.getElementById('flagged-banner-list'),
     upcomingSection: document.getElementById('upcoming-section'),
+    upcomingHeadingText: document.getElementById('upcoming-heading-text'),
     upcomingCountBadge: document.getElementById('upcoming-count-badge'),
     upcomingGrid: document.getElementById('upcoming-grid'),
     pastSection: document.getElementById('past-section'),
+    pastHeadingText: document.getElementById('past-heading-text'),
+    pastRetentionPill: document.getElementById('past-retention-pill'),
     pastCountBadge: document.getElementById('past-count-badge'),
     pastGrid: document.getElementById('past-grid'),
     announcementsSection: document.getElementById('announcements-section'),
+    announcementsHeadingText: document.getElementById('announcements-heading-text'),
     announcementsCountBadge: document.getElementById('announcements-count-badge'),
     announcementsGrid: document.getElementById('announcements-grid'),
     examsSection: document.getElementById('exams-section'),
+    examsHeadingText: document.getElementById('exams-heading-text'),
     examsCountBadge: document.getElementById('exams-count-badge'),
     examsGrid: document.getElementById('exams-grid'),
     filesSection: document.getElementById('files-section'),
+    filesHeadingText: document.getElementById('files-heading-text'),
     filesCountBadge: document.getElementById('files-count-badge'),
     filesGrid: document.getElementById('files-grid'),
     btnToggleFolders: document.getElementById('btn-toggle-folders'),
     scheduleSection: document.getElementById('schedule-section'),
+    scheduleHeadingText: document.getElementById('schedule-heading-text'),
     scheduleCountBadge: document.getElementById('schedule-count-badge'),
     scheduleGrid: document.getElementById('schedule-grid'),
     emptyState: document.getElementById('empty-state'),
@@ -236,7 +655,10 @@
     annModalDialog: document.getElementById('ann-modal-dialog'),
     annModalCode: document.getElementById('ann-modal-code'),
     annModalCourse: document.getElementById('ann-modal-course'),
+    annModalFlag: document.getElementById('ann-modal-flag'),
+    annModalFlagLabel: document.getElementById('ann-modal-flag-label'),
     annModalKind: document.getElementById('ann-modal-kind'),
+    annModalKindLabel: document.getElementById('ann-modal-kind-label'),
     annModalAge: document.getElementById('ann-modal-age'),
     btnCloseModal: document.getElementById('btn-close-modal'),
     annModalTitle: document.getElementById('ann-modal-title'),
@@ -261,10 +683,33 @@
   }
 
   /* ------------------------------------------------------------------------
-     Preferences Persistence (Theme only)
+     Preferences Persistence (Theme & Language)
      ------------------------------------------------------------------------ */
   function getSystemTheme() {
     return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+
+  function detectDeviceLanguage() {
+    try {
+      const langs =
+        Array.isArray(navigator.languages) && navigator.languages.length
+          ? navigator.languages
+          : [navigator.language || navigator.userLanguage || 'en'];
+      for (const raw of langs) {
+        const code = String(raw || '').trim();
+        if (/^ar\b/i.test(code)) return 'ar';
+        if (/^en\b/i.test(code)) return 'en';
+      }
+    } catch (e) {}
+    return 'en';
+  }
+
+  function getSavedLanguage() {
+    try {
+      const saved = localStorage.getItem('lms_deadlines_lang');
+      if (saved === 'ar' || saved === 'en') return saved;
+    } catch (e) {}
+    return null;
   }
 
   function applyTheme(theme, persist = true) {
@@ -274,14 +719,92 @@
     if (meta) meta.setAttribute('content', resolved === 'dark' ? '#1b1a18' : '#ece9e4');
 
     const isDark = resolved === 'dark';
+    const copy = tr();
     els.btnTheme.classList.toggle('is-active', isDark);
     els.btnTheme.setAttribute('aria-pressed', String(isDark));
+    els.btnTheme.title = copy.themeTitle;
     els.themeIcon.textContent = isDark ? '☀' : '◐';
-    els.themeLabel.textContent = isDark ? 'Light Mode' : 'Dark Mode';
+    els.themeLabel.textContent = isDark ? copy.lightMode : copy.darkMode;
     if (persist) {
       try {
         localStorage.setItem('lms_deadlines_theme', resolved);
       } catch (e) {}
+    }
+  }
+
+  function applyLanguage(lang, { rerender = true, persist = true } = {}) {
+    const resolved = lang === 'ar' ? 'ar' : 'en';
+    state.lang = resolved;
+    document.documentElement.setAttribute('lang', resolved);
+    document.documentElement.setAttribute('dir', resolved === 'ar' ? 'rtl' : 'ltr');
+
+    const copy = tr();
+    const isAr = resolved === 'ar';
+    els.btnLang.classList.toggle('is-active', isAr);
+    els.btnLang.setAttribute('aria-pressed', String(isAr));
+    els.btnLang.title = copy.langTitle;
+    els.langBadge.textContent = copy.langBadge;
+    els.langLabel.textContent = copy.langLabel;
+
+    els.siteTitlePrefix.textContent = copy.titlePrefix;
+    els.viewOptDeadlines.textContent = copy.viewDeadlines;
+    els.viewOptAnnouncements.textContent = copy.viewAnnouncements;
+    els.viewOptExams.textContent = copy.viewExams;
+    els.viewOptFiles.textContent = copy.viewFiles;
+    els.viewOptSchedule.textContent = copy.viewSchedule;
+
+    els.pastDueBtnLabel.textContent = copy.pastDueBtn(state.deadlinesRetentionDays);
+    els.btnPastDue.title = copy.pastDueTitle(state.deadlinesRetentionDays);
+    els.flaggedBtnLabel.textContent = copy.flaggedBtn;
+    els.btnFlaggedOnly.title = copy.flaggedBtnTitle;
+    if (els.recentFilesBtnLabel && els.btnRecentFiles) {
+      els.recentFilesBtnLabel.textContent = copy.recentFilesBtn;
+      els.btnRecentFiles.title = copy.recentFilesTitle;
+    }
+    els.exportBtnLabel.textContent = copy.exportIcs;
+    els.btnExportAll.title = copy.exportTitle;
+    if (els.installBtnLabel && els.btnInstallApp) {
+      els.installBtnLabel.textContent = copy.addToHome;
+      els.btnInstallApp.title = copy.addToHomeTitle;
+    }
+
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    els.btnTheme.title = copy.themeTitle;
+    els.themeLabel.textContent = isDark ? copy.lightMode : copy.darkMode;
+
+    if (els.filterSectionLabel) {
+      els.filterSectionLabel.textContent = copy.filterLabel;
+    }
+    els.btnClearSearch.textContent = copy.clearSearch;
+    els.btnRetry.textContent = copy.retryFeed;
+    els.btnResetFilters.textContent = copy.resetFilters;
+
+    els.flaggedBannerHeading.textContent = copy.flaggedBannerHeading;
+    els.btnViewFlaggedAnns.textContent = copy.flaggedBannerViewAll;
+    els.upcomingHeadingText.textContent = copy.upcomingHeading;
+    els.pastHeadingText.textContent = copy.pastHeading;
+    els.pastRetentionPill.textContent = copy.keptDays(state.deadlinesRetentionDays);
+    els.announcementsHeadingText.textContent = copy.announcementsHeading;
+    els.examsHeadingText.textContent = copy.examsHeading;
+    els.filesHeadingText.textContent = copy.filesHeading;
+    els.scheduleHeadingText.textContent = copy.scheduleHeading;
+
+    els.annModalKindLabel.textContent = copy.courseMessageAll;
+    els.annModalKind.title = copy.courseMessageTitle;
+    els.btnCloseModal.setAttribute('aria-label', copy.closeAnnAria);
+
+    if (persist) {
+      try {
+        localStorage.setItem('lms_deadlines_lang', resolved);
+      } catch (e) {}
+    }
+
+    syncViewChrome();
+    if (rerender) {
+      renderAll();
+      if (state.openAnnouncementId) {
+        openAnnouncementModal(state.openAnnouncementId, state.lastFocusedCard);
+      }
     }
   }
 
@@ -291,6 +814,8 @@
       const raw = localStorage.getItem('lms_deadlines_theme');
       if (raw === 'dark' || raw === 'light') savedTheme = raw;
     } catch (e) {}
+    const initialLang = getSavedLanguage() || detectDeviceLanguage();
+    applyLanguage(initialLang, { rerender: false, persist: false });
     applyTheme(savedTheme || getSystemTheme(), false);
 
     if (window.matchMedia) {
@@ -336,24 +861,25 @@
     const isExams = state.activeView === 'final-exams';
     const isFiles = state.activeView === 'files';
     const isSchedule = state.activeView === 'schedule';
+    const copy = tr();
     els.viewMenuLabel.textContent = isAnn
-      ? 'Announcements'
+      ? copy.viewAnnouncements
       : isExams
-        ? 'Final Exams'
+        ? copy.viewExams
         : isFiles
-          ? 'Files'
+          ? copy.viewFiles
           : isSchedule
-            ? 'Schedule'
-            : 'Deadlines';
+            ? copy.viewSchedule
+            : copy.viewDeadlines;
     document.title = isAnn
-      ? 'Course Announcements — LMS Board'
+      ? copy.pageTitleAnnouncements
       : isExams
-        ? 'Course Final Exams — LMS Board'
+        ? copy.pageTitleExams
         : isFiles
-          ? 'Course Files — LMS Board'
+          ? copy.pageTitleFiles
           : isSchedule
-            ? 'Weekly Schedule — LMS Board'
-            : 'Course Deadlines — LMS Board';
+            ? copy.pageTitleSchedule
+            : copy.pageTitleDeadlines;
 
     const options = els.viewMenuList.querySelectorAll('.title-dropdown-option');
     for (const opt of options) {
@@ -362,8 +888,11 @@
       opt.setAttribute('aria-selected', String(selected));
     }
 
-    // Hide past-due toggle outside Deadlines; show New (7d) only in Files; keep Export .ics in Deadlines and Final Exams
+    // View-specific toolbar controls
     els.btnPastDue.classList.toggle('is-hidden', isAnn || isExams || isFiles || isSchedule);
+    els.btnFlaggedOnly.classList.toggle('is-hidden', !isAnn);
+    els.btnFlaggedOnly.classList.toggle('is-active', state.flaggedOnly);
+    els.btnFlaggedOnly.setAttribute('aria-pressed', String(state.flaggedOnly));
     if (els.btnRecentFiles) {
       els.btnRecentFiles.classList.toggle('is-hidden', !isFiles);
     }
@@ -371,58 +900,58 @@
 
     // Update search prompt & telemetry labels
     if (isAnn) {
-      els.searchLabel.textContent = 'Search announcements by title, body, course, or lecturer';
-      els.searchInput.placeholder = 'Search announcements by title, body, course, or lecturer…';
-      els.statLabel1.textContent = 'TOTAL';
-      els.statSub1.textContent = 'posted';
-      els.statLabel2.textContent = 'THIS WEEK';
-      els.statSub2.textContent = '≤ 7 days';
-      els.statLabel3.textContent = 'COURSES';
-      els.statSub3.textContent = 'active';
+      els.searchLabel.textContent = copy.searchAnnsLabel;
+      els.searchInput.placeholder = copy.searchAnnsPlaceholder;
+      els.statLabel1.textContent = copy.statAnnTotal;
+      els.statSub1.textContent = copy.statAnnTotalSub;
+      els.statLabel2.textContent = copy.statAnnWeek;
+      els.statSub2.textContent = copy.statAnnWeekSub;
+      els.statLabel3.textContent = copy.statAnnCourses;
+      els.statSub3.textContent = copy.statAnnCoursesSub;
       els.statWell2.classList.remove('lcd-well-warn');
       els.statWell2.classList.add('lcd-well-accent');
     } else if (isExams) {
-      els.searchLabel.textContent = 'Filter final exams by course, date, or instructor';
-      els.searchInput.placeholder = 'Filter final exams by course, date, or instructor…';
-      els.statLabel1.textContent = 'EXAMS';
-      els.statSub1.textContent = 'scheduled';
-      els.statLabel2.textContent = 'UPCOMING';
-      els.statSub2.textContent = 'remaining';
-      els.statLabel3.textContent = 'COURSES';
-      els.statSub3.textContent = 'covered';
+      els.searchLabel.textContent = copy.searchExamsLabel;
+      els.searchInput.placeholder = copy.searchExamsPlaceholder;
+      els.statLabel1.textContent = copy.statExams;
+      els.statSub1.textContent = copy.statExamsSub;
+      els.statLabel2.textContent = copy.statExamsUpcoming;
+      els.statSub2.textContent = copy.statExamsUpcomingSub;
+      els.statLabel3.textContent = copy.statExamsCourses;
+      els.statSub3.textContent = copy.statExamsCoursesSub;
       els.statWell2.classList.remove('lcd-well-warn');
       els.statWell2.classList.add('lcd-well-accent');
     } else if (isFiles) {
-      els.searchLabel.textContent = 'Filter files by filename, folder, course, or instructor';
-      els.searchInput.placeholder = 'Filter files by name, folder, course, or instructor…';
-      els.statLabel1.textContent = 'FILES';
-      els.statSub1.textContent = 'available';
-      els.statLabel2.textContent = 'FOLDERS';
-      els.statSub2.textContent = 'sections';
-      els.statLabel3.textContent = 'COURSES';
-      els.statSub3.textContent = 'active';
+      els.searchLabel.textContent = copy.searchFilesLabel;
+      els.searchInput.placeholder = copy.searchFilesPlaceholder;
+      els.statLabel1.textContent = copy.statFiles;
+      els.statSub1.textContent = copy.statFilesSub;
+      els.statLabel2.textContent = copy.statFolders;
+      els.statSub2.textContent = copy.statFoldersSub;
+      els.statLabel3.textContent = copy.statFilesCourses;
+      els.statSub3.textContent = copy.statFilesCoursesSub;
       els.statWell2.classList.remove('lcd-well-warn');
       els.statWell2.classList.add('lcd-well-accent');
     } else if (isSchedule) {
-      els.searchLabel.textContent = 'Filter weekly schedule by course, day, room, or instructor';
-      els.searchInput.placeholder = 'Filter schedule by course, day, room, or instructor…';
-      els.statLabel1.textContent = 'CLASSES';
-      els.statSub1.textContent = 'weekly';
-      els.statLabel2.textContent = 'TODAY';
-      els.statSub2.textContent = 'sessions';
-      els.statLabel3.textContent = 'CREDITS';
-      els.statSub3.textContent = 'hours';
+      els.searchLabel.textContent = copy.searchScheduleLabel;
+      els.searchInput.placeholder = copy.searchSchedulePlaceholder;
+      els.statLabel1.textContent = copy.statClasses;
+      els.statSub1.textContent = copy.statClassesSub;
+      els.statLabel2.textContent = copy.statToday;
+      els.statSub2.textContent = copy.statTodaySub;
+      els.statLabel3.textContent = copy.statCredits;
+      els.statSub3.textContent = copy.statCreditsSub;
       els.statWell2.classList.remove('lcd-well-warn');
       els.statWell2.classList.add('lcd-well-accent');
     } else {
-      els.searchLabel.textContent = 'Filter deadlines by title, course, or instructor';
-      els.searchInput.placeholder = 'Filter by task, course code, or instructor…';
-      els.statLabel1.textContent = 'UPCOMING';
-      els.statSub1.textContent = 'active';
-      els.statLabel2.textContent = 'DUE ≤ 48H';
-      els.statSub2.textContent = 'priority';
-      els.statLabel3.textContent = 'PAST DUE ≤ 5D';
-      els.statSub3.textContent = 'retained';
+      els.searchLabel.textContent = copy.searchDeadlinesLabel;
+      els.searchInput.placeholder = copy.searchDeadlinesPlaceholder;
+      els.statLabel1.textContent = copy.statUpcoming;
+      els.statSub1.textContent = copy.statUpcomingSub;
+      els.statLabel2.textContent = copy.statSoon;
+      els.statSub2.textContent = copy.statSoonSub;
+      els.statLabel3.textContent = copy.statPast(state.deadlinesRetentionDays);
+      els.statSub3.textContent = copy.statPastSub;
       els.statWell2.classList.add('lcd-well-warn');
       els.statWell2.classList.remove('lcd-well-accent');
     }
@@ -467,42 +996,48 @@
   /* ------------------------------------------------------------------------
      Date & Countdown Formatting
      ------------------------------------------------------------------------ */
+  function getDateLocale() {
+    return state.lang === 'ar' ? 'ar-SA-u-ca-gregory-nu-latn' : 'en-US';
+  }
+
   function formatAstTimestamp(ms) {
     if (!Number.isFinite(ms)) return '';
     const dt = new Date(ms);
-    const dateFmt = new Intl.DateTimeFormat('en-US', {
+    const locale = getDateLocale();
+    const dateFmt = new Intl.DateTimeFormat(locale, {
       timeZone: AST_TIMEZONE,
       weekday: 'short',
       month: 'short',
       day: 'numeric',
       year: 'numeric',
     });
-    const timeFmt = new Intl.DateTimeFormat('en-US', {
+    const timeFmt = new Intl.DateTimeFormat(locale, {
       timeZone: AST_TIMEZONE,
       hour: '2-digit',
       minute: '2-digit',
       hour12: true,
     });
-    return `${dateFmt.format(dt)} · ${timeFmt.format(dt)} AST`;
+    return `${dateFmt.format(dt)} · ${timeFmt.format(dt)} ${tr().tzAbbr}`;
   }
 
   function formatShortAstDate(ms) {
-    if (!Number.isFinite(ms)) return 'Posted';
+    const copy = tr();
+    if (!Number.isFinite(ms)) return copy.postedFallback;
     const nowMs = Date.now();
     const diff = nowMs - ms;
     if (diff >= 0 && diff < HOUR_MS) {
       const m = Math.max(1, Math.floor(diff / MIN_MS));
-      return `${m}m ago`;
+      return copy.agoMin(m);
     }
     if (diff >= 0 && diff < DAY_MS) {
       const h = Math.floor(diff / HOUR_MS);
-      return `${h}h ago`;
+      return copy.agoHr(h);
     }
     if (diff >= 0 && diff < 7 * DAY_MS) {
       const d = Math.floor(diff / DAY_MS);
-      return `${d}d ago`;
+      return copy.agoDay(d);
     }
-    return new Intl.DateTimeFormat('en-US', {
+    return new Intl.DateTimeFormat(getDateLocale(), {
       timeZone: AST_TIMEZONE,
       month: 'short',
       day: 'numeric',
@@ -510,15 +1045,16 @@
   }
 
   function formatRelativeUpdated(isoStr) {
-    if (!isoStr) return 'Up to date';
+    const copy = tr();
+    if (!isoStr) return copy.upToDate;
     const ms = Date.parse(isoStr);
-    if (Number.isNaN(ms)) return 'Up to date';
+    if (Number.isNaN(ms)) return copy.upToDate;
     const diffMin = Math.max(0, Math.round((Date.now() - ms) / MIN_MS));
-    if (diffMin < 1) return 'Updated just now';
-    if (diffMin < 60) return `Updated ${diffMin}m ago`;
+    if (diffMin < 1) return copy.updatedJustNow;
+    if (diffMin < 60) return copy.updatedMinAgo(diffMin);
     const diffHr = Math.round(diffMin / 60);
-    if (diffHr < 24) return `Updated ${diffHr}h ago`;
-    return `Updated ${Math.round(diffHr / 24)}d ago`;
+    if (diffHr < 24) return copy.updatedHrAgo(diffHr);
+    return copy.updatedDayAgo(Math.round(diffHr / 24));
   }
 
   function getActiveGeneratedAt() {
@@ -536,18 +1072,17 @@
     const isExams = state.activeView === 'final-exams';
     const isFiles = state.activeView === 'files';
     const isSchedule = state.activeView === 'schedule';
+    const copy = tr();
     if (isExams) {
       els.syncStatus.classList.remove('is-error');
-      els.syncText.textContent = 'Fixed schedule';
-      els.footerSyncMeta.textContent =
-        'Official final exam schedule · 16:30 – 18:30 AST · الدراسات العليا - طلاب';
+      els.syncText.textContent = copy.fixedSchedule;
+      els.footerSyncMeta.textContent = copy.footerExams;
       return;
     }
     if (isSchedule) {
       els.syncStatus.classList.remove('is-error');
-      els.syncText.textContent = 'Term 1 · 1448/1449';
-      els.footerSyncMeta.textContent =
-        'Weekly class timetable · Sun–Wed · 5:00 PM – 7:30 PM AST';
+      els.syncText.textContent = copy.termBadge;
+      els.footerSyncMeta.textContent = copy.footerSchedule;
       return;
     }
 
@@ -560,7 +1095,7 @@
 
     if (activeErr) {
       els.syncStatus.classList.add('is-error');
-      els.syncText.textContent = 'Feed offline';
+      els.syncText.textContent = copy.feedOffline;
     } else if (genAt) {
       els.syncStatus.classList.remove('is-error');
       els.syncText.textContent = formatRelativeUpdated(genAt);
@@ -569,18 +1104,21 @@
     if (genAt && !Number.isNaN(Date.parse(genAt))) {
       const stamp = formatAstTimestamp(Date.parse(genAt));
       if (isAnn) {
-        els.footerSyncMeta.textContent = `Last change: ${stamp} · Current-term course announcements`;
+        els.footerSyncMeta.textContent = copy.footerAnnsWithDate(stamp);
       } else if (isFiles) {
-        els.footerSyncMeta.textContent = `Last change: ${stamp} · Direct Blackboard links (requires LMS sign-in)`;
+        els.footerSyncMeta.textContent = copy.footerFilesWithDate(stamp);
       } else {
-        els.footerSyncMeta.textContent = `Last change: ${stamp} · Retention: ${state.deadlinesRetentionDays} days past due`;
+        els.footerSyncMeta.textContent = copy.footerDeadlinesWithDate(
+          stamp,
+          state.deadlinesRetentionDays
+        );
       }
     } else {
       els.footerSyncMeta.textContent = isAnn
-        ? 'Current-term course announcements'
+        ? copy.footerAnnsDefault
         : isFiles
-          ? 'Direct Blackboard links (requires LMS sign-in)'
-          : `Retention window: ${state.deadlinesRetentionDays} days past due`;
+          ? copy.footerFilesDefault
+          : copy.footerDeadlinesDefault(state.deadlinesRetentionDays);
     }
   }
 
@@ -661,6 +1199,7 @@
 
   function describeTiming(dueMs, nowMs) {
     const diff = dueMs - nowMs;
+    const copy = tr();
     if (diff >= 0) {
       let countdown;
       let isHwActive = false;
@@ -671,32 +1210,32 @@
         const m = Math.floor(diff / MIN_MS);
         const s = Math.floor((diff % MIN_MS) / 1000);
         hwTimeStr = `00:${pad2(m)}:${pad2(s)}`;
-        countdown = `${hwTimeStr} left`;
+        countdown = copy.countdownLeft(hwTimeStr);
         isHwActive = true;
         isHwCritical = true;
-        hwTag = 'LEFT';
+        hwTag = copy.hwTagLeft;
       } else if (diff < DAY_MS) {
         const h = Math.floor(diff / HOUR_MS);
         const m = Math.floor((diff % HOUR_MS) / MIN_MS);
         const s = Math.floor((diff % MIN_MS) / 1000);
         hwTimeStr = `${pad2(h)}:${pad2(m)}:${pad2(s)}`;
-        countdown = `${hwTimeStr} left`;
+        countdown = copy.countdownLeft(hwTimeStr);
         isHwActive = true;
-        hwTag = 'LEFT';
+        hwTag = copy.hwTagLeft;
       } else {
         const days = Math.floor(diff / DAY_MS);
         const hours = Math.floor((diff % DAY_MS) / HOUR_MS);
-        countdown = `${days}d ${hours}h left`;
+        countdown = copy.countdownDaysHours(days, hours);
       }
 
       let urgencyClass = 'urgency-normal';
-      let urgencyLabel = 'Scheduled';
+      let urgencyLabel = copy.urgencyNormal;
       if (diff <= 24 * HOUR_MS) {
         urgencyClass = 'urgency-urgent';
-        urgencyLabel = 'Due < 24h';
+        urgencyLabel = copy.urgencyUrgent;
       } else if (diff <= 72 * HOUR_MS) {
         urgencyClass = 'urgency-soon';
-        urgencyLabel = 'Due Soon';
+        urgencyLabel = copy.urgencySoon;
       }
 
       return {
@@ -719,11 +1258,11 @@
 
     let agoStr;
     if (elapsed < HOUR_MS) {
-      agoStr = `${Math.max(1, minsAgo)}m ago`;
+      agoStr = copy.agoMin(Math.max(1, minsAgo));
     } else if (elapsed < DAY_MS) {
-      agoStr = `${hoursAgo}h ${minsAgo}m ago`;
+      agoStr = copy.agoHrMin(hoursAgo, minsAgo);
     } else {
-      agoStr = `${daysAgo}d ${hoursAgo}h ago`;
+      agoStr = copy.agoDayHr(daysAgo, hoursAgo);
     }
 
     const hideLeft = Math.max(0, PAST_DUE_WINDOW_MS - elapsed);
@@ -732,11 +1271,76 @@
 
     return {
       isPast: true,
-      countdown: `PAST DUE · ${agoStr}`,
-      retentionText: `Hides in ${hideDays}d ${hideHours}h`,
+      countdown: copy.pastDuePrefix(agoStr),
+      retentionText: copy.hidesIn(hideDays, hideHours),
       urgencyClass: 'urgency-past',
-      urgencyLabel: 'Past Due',
+      urgencyLabel: copy.urgencyPast,
     };
+  }
+
+  /* ------------------------------------------------------------------------
+     Auto-Flagging Quiz / Exam & Date-Mentioned Announcements
+     ------------------------------------------------------------------------ */
+  const QUIZ_EN_RE =
+    /\b(quiz(?:zes)?|pop\s+quiz|mid[\s-]?term(?:\s+exam)?|final\s+exam|mock\s+exam|practice\s+test|exam\b)\b/i;
+  const QUIZ_AR_RE =
+    /(?:كويز|ميد\s*تيرم|امتحان|اختبار(?:ات)?\s*(?:قصير(?:ة)?|نصفي(?:ة)?|فصلي(?:ة)?|نهائي(?:ة)?|عملي(?:ة)?|تجريبي(?:ة)?)|الاختبار\s*(?:القصير|النصفي|الفصلي|النهائي|العملي|التجريبي))/i;
+  const DATE_EN_RE =
+    /\b(deadline|due\s+date|due\s+(?:on|by|before)|extended?\b|extension\b|postponed?\b|rescheduled?\b|project\s+presentation|presentation\s+(?:on|schedule|date))\b/i;
+  const DATE_AR_RE =
+    /(?:آخر\s+موعد|موعد\s+(?:التسليم|العرض|المناقشة|الاختبار|الامتحان)|الموعد\s+النهائي|تمديد|تأجيل|تم\s+تمديد|تم\s+تأجيل)/i;
+  const BYLAW_AR_RE = /لائحة\s+الدراسة\s+والاختبارات/g;
+
+  const DATE_HINT_PATTERNS = [
+    /\b\d{1,2}[-/]\d{1,2}[-/]\d{2,4}\b/,
+    /\b(?:Sun(?:day)?|Mon(?:day)?|Tue(?:sday)?|Wed(?:nesday)?|Thu(?:rsday)?|Fri(?:day)?|Sat(?:urday)?),?\s+(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2}(?:st|nd|rd|th)?\b/i,
+    /\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2}(?:st|nd|rd|th)?(?:,\s*\d{4})?\b/i,
+    /\b(?:next|this)\s+(?:Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|week)\b/i,
+    /\b\d{1,2}:\d{2}\s*(?:AM|PM)\b/i,
+  ];
+
+  function detectAnnouncementFlags(title, body) {
+    const rawText = `${title || ''}\n${body || ''}`;
+    const cleaned = rawText.replace(BYLAW_AR_RE, '');
+
+    const hasQuiz = QUIZ_EN_RE.test(cleaned) || QUIZ_AR_RE.test(cleaned);
+    const hasDate = DATE_EN_RE.test(cleaned) || DATE_AR_RE.test(cleaned);
+
+    let flagKind = null;
+    if (hasQuiz && hasDate) flagKind = 'both';
+    else if (hasQuiz) flagKind = 'quiz';
+    else if (hasDate) flagKind = 'date';
+
+    let dateHint = '';
+    if (flagKind) {
+      for (const re of DATE_HINT_PATTERNS) {
+        const m = rawText.match(re);
+        if (m && m[0]) {
+          dateHint = m[0].trim();
+          break;
+        }
+      }
+    }
+
+    return {
+      isFlagged: Boolean(flagKind),
+      flagKind,
+      dateHint,
+    };
+  }
+
+  function getFlagMeta(flagKind) {
+    const copy = tr();
+    if (flagKind === 'both') {
+      return { className: 'is-both', label: copy.flagBoth, title: copy.flagBothTitle };
+    }
+    if (flagKind === 'quiz') {
+      return { className: 'is-quiz', label: copy.flagQuiz, title: copy.flagQuizTitle };
+    }
+    if (flagKind === 'date') {
+      return { className: 'is-date', label: copy.flagDate, title: copy.flagDateTitle };
+    }
+    return null;
   }
 
   /* ------------------------------------------------------------------------
@@ -855,11 +1459,12 @@
 
     const totalCount = itemsForCounts.length;
     const allActive = state.selectedCourse === null;
+    const copy = tr();
 
     const chips = [
       `<button type="button" class="squishy-btn course-chip${allActive ? ' is-active' : ''}" data-course="" aria-pressed="${allActive}">
         <span class="chip-led chip-all-led" aria-hidden="true"></span>
-        <span class="chip-name">All Courses</span>
+        <span class="chip-name">${escapeHtml(copy.allCourses)}</span>
         <span class="chip-count">${totalCount}</span>
       </button>`,
     ];
@@ -886,11 +1491,12 @@
         : null;
       els.filterActiveSummary.textContent = activeCourse
         ? `${activeCourse.code} (${countBySlug.get(activeCourse.slug) || 0})`
-        : `All Courses (${totalCount})`;
+        : `${copy.allCourses} (${totalCount})`;
     }
   }
 
   function renderDeadlineCardHtml(item, nowMs, staggerIndex) {
+    const copy = tr();
     const timing = describeTiming(item.dueMs, nowMs);
     const accentClass = `accent-${item.accent_index % 6}`;
     const pastClass = timing.isPast ? ' is-past' : '';
@@ -903,9 +1509,9 @@
             href="${escapeHtml(lmsUrl)}"
             target="_blank"
             rel="noopener noreferrer"
-            title="Open submission page in LMS"
+            title="${escapeHtml(copy.openInLmsTitle)}"
           >
-            <span>Open in LMS</span>
+            <span>${escapeHtml(copy.openInLms)}</span>
             <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
               <polyline points="15 3 21 3 21 9"></polyline>
@@ -931,7 +1537,7 @@
           </div>
           <span class="urgency-pill ${timing.urgencyClass}">
             <span class="urgency-dot" aria-hidden="true"></span>
-            <span class="js-urgency-label">${timing.urgencyLabel}</span>
+            <span class="js-urgency-label">${escapeHtml(timing.urgencyLabel)}</span>
           </span>
         </div>
 
@@ -946,7 +1552,7 @@
         </div>
 
         <div class="card-footer-row">
-          <span class="doctor-label" dir="auto">${escapeHtml(item.doctor || 'Course Instructor')}</span>
+          <span class="doctor-label" dir="auto">${escapeHtml(item.doctor || copy.defaultInstructor)}</span>
           ${lmsLinkHtml}
         </div>
       </article>
@@ -954,6 +1560,7 @@
   }
 
   function buildAnnouncementExtrasHtml(item) {
+    const copy = tr();
     const linkChips = (item.links || [])
       .filter((lnk) => lnk && isSafeHttpUrl(lnk.url))
       .map(
@@ -970,7 +1577,7 @@
               <polyline points="15 3 21 3 21 9"></polyline>
               <line x1="10" y1="14" x2="21" y2="3"></line>
             </svg>
-            <span class="ann-link-text" dir="auto">${escapeHtml(lnk.title || 'External Link')}</span>
+            <span class="ann-link-text" dir="auto">${escapeHtml(lnk.title || copy.externalLink)}</span>
           </a>
         `
       )
@@ -989,7 +1596,7 @@
               href="${escapeHtml(safeUrl)}"
               target="_blank"
               rel="noopener noreferrer"
-              title="Download from Blackboard: ${escapeHtml(fname)}"
+              title="${escapeHtml(copy.downloadBbPrefix + fname)}"
             >
               <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>
@@ -999,7 +1606,7 @@
           `;
         }
         return `
-          <span class="ann-attachment-pill" title="Attachment on Blackboard: ${escapeHtml(fname)}">
+          <span class="ann-attachment-pill" title="${escapeHtml(copy.attachmentPrefix + fname)}">
             <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>
             </svg>
@@ -1012,26 +1619,42 @@
     return `${linkChips}${attBadges}`;
   }
 
+  function renderFlagPillHtml(flagKind) {
+    const meta = getFlagMeta(flagKind);
+    if (!meta) return '';
+    return `
+      <span class="ann-flag-pill ${meta.className}" title="${escapeHtml(meta.title)}">
+        <span class="ann-flag-dot" aria-hidden="true"></span>
+        <span>${escapeHtml(meta.label)}</span>
+      </span>
+    `;
+  }
+
   function renderAnnouncementCardHtml(item, staggerIndex) {
+    const copy = tr();
     const accentClass = `accent-${item.accent_index % 6}`;
-    const shortAge = Number.isFinite(item.postedMs) ? formatShortAstDate(item.postedMs) : 'Posted';
+    const flaggedClass = item.isFlagged ? ' is-flagged' : '';
+    const shortAge = Number.isFinite(item.postedMs)
+      ? formatShortAstDate(item.postedMs)
+      : copy.postedFallback;
     const fullDate = Number.isFinite(item.postedMs) ? formatAstTimestamp(item.postedMs) : '';
     const extrasInner = buildAnnouncementExtrasHtml(item);
     const extrasHtml = extrasInner ? `<div class="announcement-extras">${extrasInner}</div>` : '';
 
     const isCourseMessage = item.kind === 'course_message';
-    const kindBadgeHtml = isCourseMessage
+    const flagPillHtml = renderFlagPillHtml(item.flagKind);
+    const msgPillHtml = isCourseMessage
       ? `
-        <div class="ann-kind-row">
-          <span class="course-msg-pill" title="Lecturer course message addressed to all students">
-            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
-            </svg>
-            <span>Course Message · All</span>
-          </span>
-        </div>
+        <span class="course-msg-pill" title="${escapeHtml(copy.courseMessageTitle)}">
+          <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+          </svg>
+          <span>${escapeHtml(copy.courseMessageAll)}</span>
+        </span>
       `
       : '';
+    const kindBadgeHtml =
+      flagPillHtml || msgPillHtml ? `<div class="ann-kind-row">${flagPillHtml}${msgPillHtml}</div>` : '';
 
     const bodyHtml = item.body
       ? `
@@ -1048,12 +1671,12 @@
 
     return `
       <article
-        class="announcement-card ${accentClass}"
+        class="announcement-card ${accentClass}${flaggedClass}"
         style="--stagger: ${Math.min(staggerIndex, 10)}"
         data-announcement-id="${escapeHtml(item.id)}"
         tabindex="0"
         role="button"
-        aria-label="Open announcement: ${escapeHtml(item.title)}"
+        aria-label="${escapeHtml(copy.openAnnAria(item.title))}"
       >
         <div class="card-top-row">
           <div class="course-tag">
@@ -1073,11 +1696,68 @@
         ${extrasHtml}
 
         <div class="card-footer-row">
-          <span class="doctor-label" dir="auto">${escapeHtml(item.doctor || 'Course Lecturer')}</span>
+          <span class="doctor-label" dir="auto">${escapeHtml(item.doctor || copy.defaultLecturer)}</span>
           ${fullDate ? `<span class="ann-date-full">${escapeHtml(fullDate)}</span>` : ''}
         </div>
       </article>
     `;
+  }
+
+  function renderFlaggedAnnouncementsBanner(nowMs, query) {
+    const copy = tr();
+    const recentFlagged = state.announcements
+      .filter((item) => {
+        if (!item.isFlagged) return false;
+        if (Number.isFinite(item.postedMs) && nowMs - item.postedMs > FLAGGED_BANNER_WINDOW_MS) {
+          return false;
+        }
+        if (state.selectedCourse && item.course_slug !== state.selectedCourse) return false;
+        return matchesAnnouncementSearch(item, query);
+      })
+      .sort((a, b) => (b.postedMs || 0) - (a.postedMs || 0));
+
+    if (!recentFlagged.length) {
+      els.flaggedAnnBanner.classList.add('is-hidden');
+      els.flaggedBannerList.innerHTML = '';
+      return;
+    }
+
+    const preview = recentFlagged.slice(0, 4);
+    els.flaggedAnnBanner.classList.remove('is-hidden');
+    els.flaggedBannerBadge.textContent = String(recentFlagged.length);
+    els.flaggedBannerList.innerHTML = preview
+      .map((item) => {
+        const accentClass = `accent-${item.accent_index % 6}`;
+        const shortAge = Number.isFinite(item.postedMs)
+          ? formatShortAstDate(item.postedMs)
+          : copy.postedFallback;
+        const flagPill = renderFlagPillHtml(item.flagKind);
+        const hintHtml = item.dateHint
+          ? `<span class="flagged-date-hint">${escapeHtml(item.dateHint)}</span>`
+          : '';
+        return `
+          <button
+            type="button"
+            class="squishy-btn flagged-banner-item ${accentClass}"
+            data-announcement-id="${escapeHtml(item.id)}"
+            aria-label="${escapeHtml(copy.openAnnAria(item.title))}"
+          >
+            <div class="flagged-item-top">
+              <span class="flagged-item-course">
+                <span class="flagged-item-bar" aria-hidden="true"></span>
+                <span class="course-code-inline">${escapeHtml(item.course_code)}</span>
+              </span>
+              ${flagPill}
+            </div>
+            <div class="flagged-item-title" dir="auto">${escapeHtml(item.title)}</div>
+            <div class="flagged-item-meta">
+              <span>${escapeHtml(shortAge)}</span>
+              ${hintHtml}
+            </div>
+          </button>
+        `;
+      })
+      .join('');
   }
 
   function measureTruncatedAnnouncements() {
@@ -1097,15 +1777,34 @@
     state.openAnnouncementId = annId;
     state.lastFocusedCard = triggerCard;
 
+    const copy = tr();
     const accentClass = `accent-${item.accent_index % 6}`;
     els.annModalDialog.className = `ann-modal-dialog ${accentClass}`;
     els.annModalCode.textContent = item.course_code;
     els.annModalCourse.textContent = item.course_short_name;
 
-    const shortAge = Number.isFinite(item.postedMs) ? formatShortAstDate(item.postedMs) : 'Posted';
+    const shortAge = Number.isFinite(item.postedMs)
+      ? formatShortAstDate(item.postedMs)
+      : copy.postedFallback;
     const fullDate = Number.isFinite(item.postedMs) ? formatAstTimestamp(item.postedMs) : '';
+
+    const flagMeta = getFlagMeta(item.flagKind);
+    if (els.annModalFlag && els.annModalFlagLabel) {
+      if (flagMeta) {
+        els.annModalFlag.className = `ann-flag-pill ${flagMeta.className}`;
+        els.annModalFlag.title = flagMeta.title;
+        els.annModalFlagLabel.textContent = flagMeta.label;
+      } else {
+        els.annModalFlag.className = 'ann-flag-pill is-hidden';
+      }
+    }
+
     if (els.annModalKind) {
       els.annModalKind.classList.toggle('is-hidden', item.kind !== 'course_message');
+      els.annModalKind.title = copy.courseMessageTitle;
+      if (els.annModalKindLabel) {
+        els.annModalKindLabel.textContent = copy.courseMessageAll;
+      }
     }
     els.annModalAge.textContent = shortAge;
     els.annModalAge.title = fullDate;
@@ -1129,7 +1828,7 @@
       els.annModalExtras.classList.add('is-hidden');
     }
 
-    els.annModalDoctor.textContent = item.doctor || 'Course Lecturer';
+    els.annModalDoctor.textContent = item.doctor || copy.defaultLecturer;
     els.annModalDate.textContent = fullDate;
 
     els.annModal.classList.remove('is-hidden');
@@ -1149,6 +1848,7 @@
   }
 
   function renderDeadlinesView() {
+    const copy = tr();
     els.announcementsSection.classList.add('is-hidden');
     els.announcementsGrid.innerHTML = '';
     els.examsSection.classList.add('is-hidden');
@@ -1161,11 +1861,12 @@
     }
 
     if (state.deadlinesError) {
+      els.flaggedAnnBanner.classList.add('is-hidden');
       els.upcomingSection.classList.add('is-hidden');
       els.pastSection.classList.add('is-hidden');
       els.emptyState.classList.add('is-hidden');
       els.errorState.classList.remove('is-hidden');
-      els.errorTitle.textContent = 'Could not load deadlines feed';
+      els.errorTitle.textContent = copy.errDeadlinesTitle;
       els.errorMessage.textContent = state.deadlinesError;
       return;
     }
@@ -1180,6 +1881,7 @@
       return matchesDeadlineSearch(item, query);
     });
     renderCourseChips(visibleForCounts);
+    renderFlaggedAnnouncementsBanner(nowMs, query);
 
     const courseAndQueryItems = windowItems.filter((item) => {
       if (state.selectedCourse && item.course_slug !== state.selectedCourse) return false;
@@ -1204,7 +1906,7 @@
 
     if (upcomingAll.length > 0) {
       els.upcomingSection.classList.remove('is-hidden');
-      els.upcomingCountBadge.textContent = `${upcomingAll.length} item${upcomingAll.length === 1 ? '' : 's'}`;
+      els.upcomingCountBadge.textContent = copy.itemCount(upcomingAll.length);
       els.upcomingGrid.innerHTML = upcomingAll
         .map((item, idx) => renderDeadlineCardHtml(item, nowMs, idx))
         .join('');
@@ -1216,7 +1918,7 @@
     const visiblePast = state.showPastDue ? pastAll : [];
     if (visiblePast.length > 0) {
       els.pastSection.classList.remove('is-hidden');
-      els.pastCountBadge.textContent = `${visiblePast.length} item${visiblePast.length === 1 ? '' : 's'}`;
+      els.pastCountBadge.textContent = copy.itemCount(visiblePast.length);
       els.pastGrid.innerHTML = visiblePast
         .map((item, idx) => renderDeadlineCardHtml(item, nowMs, idx))
         .join('');
@@ -1229,14 +1931,14 @@
     const hasFilters = Boolean(state.selectedCourse || query || !state.showPastDue);
     if (nothingVisible) {
       els.emptyState.classList.remove('is-hidden');
-      els.emptyTitle.textContent = 'No matching deadlines';
+      els.emptyTitle.textContent = copy.emptyDeadlinesTitle;
       els.btnResetFilters.classList.toggle('is-hidden', !hasFilters);
       if (!state.showPastDue && pastAll.length > 0) {
-        els.emptyDesc.textContent = `No upcoming deadlines match right now, and ${pastAll.length} recently past-due item${pastAll.length === 1 ? ' is' : 's are'} hidden.`;
+        els.emptyDesc.textContent = copy.emptyDeadlinesHiddenPast(pastAll.length);
       } else if (hasFilters) {
-        els.emptyDesc.textContent = 'No deadlines match the selected course or search filter.';
+        els.emptyDesc.textContent = copy.emptyDeadlinesFiltered;
       } else {
-        els.emptyDesc.textContent = 'No upcoming or 5-day past-due deadlines are currently posted.';
+        els.emptyDesc.textContent = copy.emptyDeadlinesDefault;
       }
     } else {
       els.emptyState.classList.add('is-hidden');
@@ -1244,6 +1946,9 @@
   }
 
   function renderAnnouncementsView() {
+    const copy = tr();
+    els.flaggedAnnBanner.classList.add('is-hidden');
+    els.flaggedBannerList.innerHTML = '';
     els.upcomingSection.classList.add('is-hidden');
     els.upcomingGrid.innerHTML = '';
     els.pastSection.classList.add('is-hidden');
@@ -1261,7 +1966,7 @@
       els.announcementsSection.classList.add('is-hidden');
       els.emptyState.classList.add('is-hidden');
       els.errorState.classList.remove('is-hidden');
-      els.errorTitle.textContent = 'Could not load announcements feed';
+      els.errorTitle.textContent = copy.errAnnsTitle;
       els.errorMessage.textContent = state.announcementsError;
       return;
     }
@@ -1270,8 +1975,19 @@
     const nowMs = Date.now();
     const query = state.searchQuery.trim().toLowerCase();
 
-    const queryMatched = state.announcements.filter((item) => matchesAnnouncementSearch(item, query));
+    const queryMatched = state.announcements.filter((item) => {
+      if (state.flaggedOnly && !item.isFlagged) return false;
+      return matchesAnnouncementSearch(item, query);
+    });
     renderCourseChips(queryMatched);
+
+    const courseMatchedAll = state.announcements.filter((item) => {
+      if (state.selectedCourse && item.course_slug !== state.selectedCourse) return false;
+      return matchesAnnouncementSearch(item, query);
+    });
+    els.flaggedBtnCount.textContent = String(
+      courseMatchedAll.filter((item) => item.isFlagged).length
+    );
 
     const filtered = queryMatched
       .filter((item) => !state.selectedCourse || item.course_slug === state.selectedCourse)
@@ -1288,7 +2004,7 @@
 
     if (filtered.length > 0) {
       els.announcementsSection.classList.remove('is-hidden');
-      els.announcementsCountBadge.textContent = `${filtered.length} post${filtered.length === 1 ? '' : 's'}`;
+      els.announcementsCountBadge.textContent = copy.postCount(filtered.length);
       els.announcementsGrid.innerHTML = filtered
         .map((item, idx) => renderAnnouncementCardHtml(item, idx))
         .join('');
@@ -1297,13 +2013,17 @@
     } else {
       els.announcementsSection.classList.add('is-hidden');
       els.announcementsGrid.innerHTML = '';
-      const hasFilters = Boolean(state.selectedCourse || query);
+      const hasFilters = Boolean(state.selectedCourse || query || state.flaggedOnly);
       els.emptyState.classList.remove('is-hidden');
-      els.emptyTitle.textContent = 'No matching announcements';
+      els.emptyTitle.textContent = copy.emptyAnnsTitle;
       els.btnResetFilters.classList.toggle('is-hidden', !hasFilters);
-      els.emptyDesc.textContent = hasFilters
-        ? 'No lecturer announcements match the selected course or search filter.'
-        : 'No current-term lecturer announcements are currently posted.';
+      if (state.flaggedOnly) {
+        els.emptyDesc.textContent = copy.emptyAnnsFlagged;
+      } else if (hasFilters) {
+        els.emptyDesc.textContent = copy.emptyAnnsFiltered;
+      } else {
+        els.emptyDesc.textContent = copy.emptyAnnsDefault;
+      }
     }
   }
 
@@ -1326,17 +2046,19 @@
   }
 
   function renderFinalExamCardHtml(item, nowMs, staggerIndex) {
+    const copy = tr();
     const timing = describeTiming(item.dueMs, nowMs);
     const accentClass = `accent-${item.accent_index % 6}`;
     const pastClass = timing.isPast ? ' is-past' : '';
-    const dateFmt = new Intl.DateTimeFormat('en-US', {
+    const dateFmt = new Intl.DateTimeFormat(getDateLocale(), {
       timeZone: AST_TIMEZONE,
       weekday: 'short',
       month: 'short',
       day: 'numeric',
       year: 'numeric',
     });
-    const formattedDate = `${dateFmt.format(new Date(item.dueMs))} · ${item.time_range} AST`;
+    const formattedDate = `${dateFmt.format(new Date(item.dueMs))} · ${item.time_range} ${copy.tzAbbr}`;
+    const titleText = item.title === 'Final Exam' ? copy.finalExamTitle : item.title;
 
     return `
       <article
@@ -1354,13 +2076,13 @@
             </div>
           </div>
           <div class="subject-row-submeta">
-            <span class="doctor-label" dir="auto">${escapeHtml(item.doctor || 'Course Instructor')}</span>
+            <span class="doctor-label" dir="auto">${escapeHtml(item.doctor || copy.defaultInstructor)}</span>
             ${item.location ? `<span class="subject-row-dot" aria-hidden="true">·</span><span class="ann-date-full" dir="auto">${escapeHtml(item.location)}</span>` : ''}
           </div>
         </div>
 
         <div class="subject-row-center">
-          <h3 class="subject-row-title" dir="auto">${escapeHtml(item.title)}</h3>
+          <h3 class="subject-row-title" dir="auto">${escapeHtml(titleText)}</h3>
           <span class="urgency-pill ${timing.urgencyClass}">
             <span class="urgency-dot" aria-hidden="true"></span>
             <span class="js-urgency-label">${escapeHtml(timing.urgencyLabel)}</span>
@@ -1370,7 +2092,7 @@
         <div class="card-lcd subject-row-lcd${timing.isHwActive ? ' is-hw-active' : ''}${timing.isHwCritical ? ' is-hw-critical' : ''}">
           <div class="lcd-countdown-row">
             <span class="lcd-countdown js-countdown">${renderCountdownHtml(timing, nowMs)}</span>
-            <span class="lcd-retention">${escapeHtml(item.hijri_date)} HIJRI</span>
+            <span class="lcd-retention">${escapeHtml(item.hijri_date)} ${escapeHtml(copy.hijriSuffix)}</span>
           </div>
           <div class="lcd-datetime">${escapeHtml(formattedDate)}</div>
         </div>
@@ -1379,6 +2101,9 @@
   }
 
   function renderFinalExamsView() {
+    const copy = tr();
+    els.flaggedAnnBanner.classList.add('is-hidden');
+    els.flaggedBannerList.innerHTML = '';
     els.upcomingSection.classList.add('is-hidden');
     els.upcomingGrid.innerHTML = '';
     els.pastSection.classList.add('is-hidden');
@@ -1413,7 +2138,7 @@
 
     if (filtered.length > 0) {
       els.examsSection.classList.remove('is-hidden');
-      els.examsCountBadge.textContent = `${filtered.length} exam${filtered.length === 1 ? '' : 's'}`;
+      els.examsCountBadge.textContent = copy.examCount(filtered.length);
       els.examsGrid.innerHTML = filtered
         .map((item, idx) => renderFinalExamCardHtml(item, nowMs, idx))
         .join('');
@@ -1423,11 +2148,9 @@
       els.examsGrid.innerHTML = '';
       const hasFilters = Boolean(state.selectedCourse || query);
       els.emptyState.classList.remove('is-hidden');
-      els.emptyTitle.textContent = 'No matching final exams';
+      els.emptyTitle.textContent = copy.emptyExamsTitle;
       els.btnResetFilters.classList.toggle('is-hidden', !hasFilters);
-      els.emptyDesc.textContent = hasFilters
-        ? 'No final exams match the selected course or search filter.'
-        : 'No final exams are currently scheduled.';
+      els.emptyDesc.textContent = hasFilters ? copy.emptyExamsFiltered : copy.emptyExamsDefault;
     }
   }
 
@@ -1453,7 +2176,7 @@
     if (!isoStr) return { shortText: '', fullText: '' };
     const ms = Date.parse(isoStr);
     if (Number.isNaN(ms)) return { shortText: '', fullText: '' };
-    const shortText = new Intl.DateTimeFormat('en-US', {
+    const shortText = new Intl.DateTimeFormat(getDateLocale(), {
       timeZone: AST_TIMEZONE,
       month: 'short',
       day: 'numeric',
@@ -1573,6 +2296,7 @@
           </li>
         `);
       } else if (node.type === 'file' && isSafeHttpUrl(node.url)) {
+        const copy = tr();
         const fileUrl = buildLmsFileDownloadUrl(node.url);
         const extLabel = getFileExtBadge(node.name);
         const recent = isRecentFile(node, nowMs);
@@ -1580,7 +2304,7 @@
         const badgesHtml =
           recent || dateChip.shortText
             ? `<span class="file-leaf-badges">
-                ${recent ? '<span class="file-new-badge" title="Uploaded within the last 5 days">NEW</span>' : ''}
+                ${recent ? `<span class="file-new-badge" title="${escapeHtml(copy.newFileTitle)}">${escapeHtml(copy.newBadge)}</span>` : ''}
                 ${dateChip.shortText ? `<span class="file-date-chip" title="${escapeHtml(dateChip.fullText)}">${escapeHtml(dateChip.shortText)}</span>` : ''}
               </span>`
             : '';
@@ -1596,14 +2320,14 @@
               href="${escapeHtml(fileUrl)}"
               target="_blank"
               rel="noopener noreferrer"
-              title="Download from Blackboard: ${escapeHtml(node.name)}"
+              title="${escapeHtml(copy.downloadBbPrefix + node.name)}"
             >
               <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
                 <polyline points="7 10 12 15 17 10"></polyline>
                 <line x1="12" y1="15" x2="12" y2="3"></line>
               </svg>
-              <span>Download</span>
+              <span>${escapeHtml(copy.downloadBtn)}</span>
             </a>
           </li>
         `);
@@ -1613,6 +2337,7 @@
   }
 
   function renderFileCourseCardHtml(courseTree, forceExpand, staggerIndex, nowMs) {
+    const copy = tr();
     const accentClass = `accent-${courseTree.accent_index % 6}`;
     const stats = countTreeStats(courseTree.items || [], nowMs);
     return `
@@ -1625,7 +2350,7 @@
               <span class="course-short-inline" dir="auto">${escapeHtml(courseTree.course_short_name)}</span>
             </div>
           </div>
-          <span class="posted-pill">${stats.files} file${stats.files === 1 ? '' : 's'}</span>
+          <span class="posted-pill">${escapeHtml(copy.fileCount(stats.files))}</span>
         </div>
 
         <div class="file-tree-well">
@@ -1635,14 +2360,17 @@
         </div>
 
         <div class="card-footer-row">
-          <span class="doctor-label" dir="auto">${escapeHtml(courseTree.doctor || 'Course Instructor')}</span>
-          <span class="ann-date-full">${stats.folders} folder${stats.folders === 1 ? '' : 's'}</span>
+          <span class="doctor-label" dir="auto">${escapeHtml(courseTree.doctor || copy.defaultInstructor)}</span>
+          <span class="ann-date-full">${escapeHtml(copy.folderCount(stats.folders))}</span>
         </div>
       </section>
     `;
   }
 
   function renderFilesView() {
+    const copy = tr();
+    els.flaggedAnnBanner.classList.add('is-hidden');
+    els.flaggedBannerList.innerHTML = '';
     els.upcomingSection.classList.add('is-hidden');
     els.upcomingGrid.innerHTML = '';
     els.pastSection.classList.add('is-hidden');
@@ -1661,7 +2389,7 @@
       els.filesGrid.innerHTML = '';
       els.emptyState.classList.add('is-hidden');
       els.errorState.classList.remove('is-hidden');
-      els.errorTitle.textContent = 'Could not load course files';
+      els.errorTitle.textContent = copy.errFilesTitle;
       els.errorMessage.textContent = state.filesError;
       return;
     }
@@ -1723,12 +2451,12 @@
       const allFolderKeys = collectAllFolderKeys(filteredTrees);
       els.btnToggleFolders.classList.toggle('is-hidden', forceExpand || allFolderKeys.length === 0);
       const allCollapsed = allFolderKeys.length > 0 && allFolderKeys.every((k) => state.collapsedFolders.has(k));
-      els.btnToggleFolders.textContent = allCollapsed ? 'Expand All' : 'Collapse All';
+      els.btnToggleFolders.textContent = allCollapsed ? copy.expandAll : copy.collapseAll;
     }
 
     if (filteredTrees.length > 0) {
       els.filesSection.classList.remove('is-hidden');
-      els.filesCountBadge.textContent = `${totalFiles} file${totalFiles === 1 ? '' : 's'}`;
+      els.filesCountBadge.textContent = copy.fileCount(totalFiles);
       els.filesGrid.innerHTML = filteredTrees
         .map((ct, idx) => renderFileCourseCardHtml(ct, forceExpand, idx, nowMs))
         .join('');
@@ -1738,17 +2466,18 @@
       els.filesGrid.innerHTML = '';
       const hasFilters = Boolean(state.selectedCourse || query || state.onlyRecentFiles);
       els.emptyState.classList.remove('is-hidden');
-      els.emptyTitle.textContent = 'No matching course files';
+      els.emptyTitle.textContent = copy.emptyFilesTitle;
       els.btnResetFilters.classList.toggle('is-hidden', !hasFilters);
       els.emptyDesc.textContent = state.onlyRecentFiles
-        ? 'No files were uploaded in the last 5 days for this selection.'
+        ? copy.emptyFilesRecent
         : hasFilters
-          ? 'No Blackboard files match the selected course or search filter.'
-          : 'No course files are currently synced from Blackboard.';
+          ? copy.emptyFilesFiltered
+          : copy.emptyFilesDefault;
     }
   }
 
   function describeWeeklyClass(item, nowMs) {
+    const copy = tr();
     // AST is UTC+3 year-round (no DST)
     const AST_OFFSET_MS = 3 * HOUR_MS;
     const astNow = new Date(nowMs + AST_OFFSET_MS);
@@ -1772,11 +2501,11 @@
           isHwActive: true,
           isHwCritical: remSec < 3600,
           hwTimeStr,
-          hwTag: 'ENDS IN',
+          hwTag: copy.hwTagEndsIn,
           sortMs: 0,
-          countdown: `Ends in ${hwTimeStr}`,
+          countdown: copy.schedEndsIn(hwTimeStr),
           urgencyClass: 'urgency-normal',
-          urgencyLabel: 'In Class',
+          urgencyLabel: copy.schedInClass,
         };
       }
       const remSec = startSec - nowSec;
@@ -1790,11 +2519,11 @@
         isHwActive: true,
         isHwCritical: remSec < 3600,
         hwTimeStr,
-        hwTag: 'STARTS IN',
+        hwTag: copy.hwTagStartsIn,
         sortMs: remSec * 1000,
-        countdown: `Starts in ${hwTimeStr}`,
+        countdown: copy.schedStartsIn(hwTimeStr),
         urgencyClass: 'urgency-soon',
-        urgencyLabel: 'Today',
+        urgencyLabel: copy.schedToday,
       };
     }
 
@@ -1808,29 +2537,31 @@
     const s = secUntilStart % 60;
     const isHwActive = secUntilStart < 86400;
     const hwTimeStr = isHwActive ? `${pad2(h)}:${pad2(m)}:${pad2(s)}` : '';
-    const countdown = isHwActive ? `Starts in ${hwTimeStr}` : `In ${d}d ${h}h`;
+    const countdown = isHwActive ? copy.schedStartsIn(hwTimeStr) : copy.schedInDaysHours(d, h);
     return {
       isToday: false,
       inClass: false,
       isHwActive,
       isHwCritical: isHwActive && secUntilStart < 3600,
       hwTimeStr,
-      hwTag: isHwActive ? 'STARTS IN' : '',
+      hwTag: isHwActive ? copy.hwTagStartsIn : '',
       sortMs: secUntilStart * 1000,
       countdown,
       urgencyClass: dayDiff === 1 ? 'urgency-soon' : 'urgency-normal',
-      urgencyLabel: dayDiff === 1 ? 'Tomorrow' : 'Weekly',
+      urgencyLabel: dayDiff === 1 ? copy.schedTomorrow : copy.schedWeekly,
     };
   }
 
   function matchesScheduleSearch(item, query) {
     if (!query) return true;
+    const localizedDay = (I18N.ar.dayNames && I18N.ar.dayNames[item.day_name]) || '';
     const haystack = [
       item.course_code,
       item.course_short_name,
       item.course_full_name,
       item.doctor,
       item.day_name,
+      localizedDay,
       item.room,
       item.section,
       item.time_range,
@@ -1841,8 +2572,10 @@
   }
 
   function renderScheduleCardHtml(item, nowMs, staggerIndex) {
+    const copy = tr();
     const timing = describeWeeklyClass(item, nowMs);
     const accentClass = `accent-${item.accent_index % 6}`;
+    const dayLabel = (copy.dayNames && copy.dayNames[item.day_name]) || item.day_name;
     return `
       <article
         class="deadline-card schedule-card subject-row-card ${accentClass}"
@@ -1860,12 +2593,12 @@
           <div class="subject-row-submeta">
             <span class="doctor-label" dir="auto">${escapeHtml(item.doctor)}</span>
             <span class="subject-row-dot" aria-hidden="true">·</span>
-            <span class="ann-date-full">Section ${escapeHtml(item.section)} · ${item.credits}h</span>
+            <span class="ann-date-full">${escapeHtml(copy.sectionMeta(item.section, item.credits))}</span>
           </div>
         </div>
 
         <div class="subject-row-center">
-          <h3 class="subject-row-title" dir="auto">${escapeHtml(item.day_name)}</h3>
+          <h3 class="subject-row-title" dir="auto">${escapeHtml(dayLabel)}</h3>
           <span class="urgency-pill ${timing.urgencyClass}">
             <span class="urgency-dot" aria-hidden="true"></span>
             <span class="js-sched-label">${escapeHtml(timing.urgencyLabel)}</span>
@@ -1875,15 +2608,18 @@
         <div class="card-lcd subject-row-lcd${timing.isHwActive ? ' is-hw-active' : ''}${timing.isHwCritical ? ' is-hw-critical' : ''}">
           <div class="lcd-countdown-row">
             <span class="lcd-countdown js-sched-countdown">${renderCountdownHtml(timing, nowMs)}</span>
-            <span class="lcd-retention">Room ${escapeHtml(item.room)}</span>
+            <span class="lcd-retention">${escapeHtml(copy.roomLabel(item.room))}</span>
           </div>
-          <div class="lcd-datetime">${escapeHtml(item.time_range)} AST</div>
+          <div class="lcd-datetime">${escapeHtml(item.time_range)} ${escapeHtml(copy.tzAbbr)}</div>
         </div>
       </article>
     `;
   }
 
   function renderScheduleView() {
+    const copy = tr();
+    els.flaggedAnnBanner.classList.add('is-hidden');
+    els.flaggedBannerList.innerHTML = '';
     els.upcomingSection.classList.add('is-hidden');
     els.upcomingGrid.innerHTML = '';
     els.pastSection.classList.add('is-hidden');
@@ -1916,7 +2652,7 @@
 
     if (filtered.length > 0) {
       els.scheduleSection.classList.remove('is-hidden');
-      els.scheduleCountBadge.textContent = `${filtered.length} class${filtered.length === 1 ? '' : 'es'}`;
+      els.scheduleCountBadge.textContent = copy.classCount(filtered.length);
       els.scheduleGrid.innerHTML = filtered
         .map((item, idx) => renderScheduleCardHtml(item, nowMs, idx))
         .join('');
@@ -1926,11 +2662,11 @@
       els.scheduleGrid.innerHTML = '';
       const hasFilters = Boolean(state.selectedCourse || query);
       els.emptyState.classList.remove('is-hidden');
-      els.emptyTitle.textContent = 'No matching classes';
+      els.emptyTitle.textContent = copy.emptyScheduleTitle;
       els.btnResetFilters.classList.toggle('is-hidden', !hasFilters);
       els.emptyDesc.textContent = hasFilters
-        ? 'No scheduled classes match the selected course or search filter.'
-        : 'No weekly classes are configured.';
+        ? copy.emptyScheduleFiltered
+        : copy.emptyScheduleDefault;
     }
   }
 
@@ -2042,7 +2778,7 @@
     els.loadingState.classList.remove('is-hidden');
     els.errorState.classList.add('is-hidden');
     els.syncStatus.classList.remove('is-error');
-    els.syncText.textContent = 'Loading feed…';
+    els.syncText.textContent = tr().loadingFeed;
 
     const [dlRes, annRes, filesRes] = await Promise.allSettled([
       fetchJsonFeed('./deadlines.json'),
@@ -2092,10 +2828,13 @@
       const parsedAnns = [];
       for (const item of rawAnns) {
         const parsedMs = item.posted_iso ? Date.parse(item.posted_iso) : NaN;
+        const title = String(item.title || 'Course Announcement');
+        const body = String(item.body || '');
+        const flags = detectAnnouncementFlags(title, body);
         parsedAnns.push({
           id: String(item.id || `${item.course_slug}-${item.title}-${item.posted_iso || ''}`),
-          title: String(item.title || 'Course Announcement'),
-          body: String(item.body || ''),
+          title,
+          body,
           course_slug: String(item.course_slug || 'course'),
           course_code: String(item.course_code || 'COURSE'),
           course_short_name: String(item.course_short_name || item.course_full_name || 'Course'),
@@ -2107,6 +2846,9 @@
           kind: item.kind === 'course_message' ? 'course_message' : 'announcement',
           links: Array.isArray(item.links) ? item.links : [],
           attachments: Array.isArray(item.attachments) ? item.attachments : [],
+          isFlagged: flags.isFlagged,
+          flagKind: flags.flagKind,
+          dateHint: flags.dateHint,
         });
       }
       state.announcements = parsedAnns;
@@ -2197,6 +2939,13 @@
       renderAll();
     });
 
+    els.btnFlaggedOnly.addEventListener('click', () => {
+      state.flaggedOnly = !state.flaggedOnly;
+      els.btnFlaggedOnly.classList.toggle('is-active', state.flaggedOnly);
+      els.btnFlaggedOnly.setAttribute('aria-pressed', String(state.flaggedOnly));
+      renderAll();
+    });
+
     if (els.btnRecentFiles) {
       els.btnRecentFiles.addEventListener('click', () => {
         state.onlyRecentFiles = !state.onlyRecentFiles;
@@ -2206,9 +2955,30 @@
       });
     }
 
+    els.btnLang.addEventListener('click', () => {
+      applyLanguage(state.lang === 'ar' ? 'en' : 'ar', { rerender: true, persist: true });
+    });
+
+    window.addEventListener('languagechange', () => {
+      if (!getSavedLanguage()) {
+        applyLanguage(detectDeviceLanguage(), { rerender: true, persist: false });
+      }
+    });
+
     els.btnTheme.addEventListener('click', () => {
       const current = document.documentElement.getAttribute('data-theme');
       applyTheme(current === 'dark' ? 'light' : 'dark');
+    });
+
+    els.btnViewFlaggedAnns.addEventListener('click', () => {
+      state.flaggedOnly = true;
+      setActiveView('announcements');
+    });
+
+    els.flaggedBannerList.addEventListener('click', (e) => {
+      const btn = e.target.closest('.flagged-banner-item');
+      if (!btn) return;
+      openAnnouncementModal(btn.dataset.announcementId, btn);
     });
 
     els.btnExportAll.addEventListener('click', () => {
@@ -2253,10 +3023,13 @@
       state.selectedCourse = null;
       state.searchQuery = '';
       state.showPastDue = true;
+      state.flaggedOnly = false;
       state.onlyRecentFiles = false;
       els.searchInput.value = '';
       els.btnPastDue.classList.add('is-active');
       els.btnPastDue.setAttribute('aria-pressed', 'true');
+      els.btnFlaggedOnly.classList.remove('is-active');
+      els.btnFlaggedOnly.setAttribute('aria-pressed', 'false');
       if (els.btnRecentFiles) {
         els.btnRecentFiles.classList.remove('is-active');
         els.btnRecentFiles.setAttribute('aria-pressed', 'false');
@@ -2289,7 +3062,7 @@
             (btn) => btn.dataset.folderKey
           );
           const allCollapsed = visibleKeys.length > 0 && visibleKeys.every((k) => state.collapsedFolders.has(k));
-          els.btnToggleFolders.textContent = allCollapsed ? 'Expand All' : 'Collapse All';
+          els.btnToggleFolders.textContent = allCollapsed ? tr().expandAll : tr().collapseAll;
         }
       });
     }

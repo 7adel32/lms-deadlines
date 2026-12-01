@@ -24,10 +24,26 @@
         document.documentElement.setAttribute('data-theme', resolved);
         var meta = document.querySelector('meta[name="theme-color"]');
         if (meta) meta.setAttribute('content', resolved === 'dark' ? '#1b1a18' : '#ece9e4');
+
+        var savedLang = localStorage.getItem('lms_deadlines_lang');
+        var resolvedLang = (savedLang === 'ar' || savedLang === 'en') ? savedLang : null;
+        if (!resolvedLang) {
+          var langs = (Array.isArray(navigator.languages) && navigator.languages.length)
+            ? navigator.languages
+            : [navigator.language || navigator.userLanguage || 'en'];
+          for (var i = 0; i < langs.length; i++) {
+            var code = String(langs[i] || '').trim();
+            if (/^ar\b/i.test(code)) { resolvedLang = 'ar'; break; }
+            if (/^en\b/i.test(code)) { resolvedLang = 'en'; break; }
+          }
+          if (!resolvedLang) resolvedLang = 'en';
+        }
+        document.documentElement.setAttribute('lang', resolvedLang);
+        document.documentElement.setAttribute('dir', resolvedLang === 'ar' ? 'rtl' : 'ltr');
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="./styles.css?v=22">
+  <link rel="stylesheet" href="./styles.css?v=23">
 </head>
 <body>
   <div class="chassis">
@@ -42,7 +58,7 @@
             </span>
           </div>
           <h1 class="site-title">
-            <span class="site-title-prefix">Course</span>
+            <span class="site-title-prefix" id="site-title-prefix">Course</span>
             <span class="title-switcher" id="view-switcher">
               <button
                 type="button"
@@ -66,7 +82,7 @@
                   data-view="deadlines"
                 >
                   <span class="option-led" aria-hidden="true"></span>
-                  <span>Deadlines</span>
+                  <span id="view-opt-deadlines">Deadlines</span>
                 </button>
                 <button
                   type="button"
@@ -76,7 +92,7 @@
                   data-view="announcements"
                 >
                   <span class="option-led" aria-hidden="true"></span>
-                  <span>Announcements</span>
+                  <span id="view-opt-announcements">Announcements</span>
                 </button>
                 <button
                   type="button"
@@ -86,7 +102,7 @@
                   data-view="final-exams"
                 >
                   <span class="option-led" aria-hidden="true"></span>
-                  <span>Final Exams</span>
+                  <span id="view-opt-exams">Final Exams</span>
                 </button>
                 <button
                   type="button"
@@ -96,7 +112,7 @@
                   data-view="files"
                 >
                   <span class="option-led" aria-hidden="true"></span>
-                  <span>Files</span>
+                  <span id="view-opt-files">Files</span>
                 </button>
                 <button
                   type="button"
@@ -106,7 +122,7 @@
                   data-view="schedule"
                 >
                   <span class="option-led" aria-hidden="true"></span>
-                  <span>Schedule</span>
+                  <span id="view-opt-schedule">Schedule</span>
                 </button>
               </div>
             </span>
@@ -124,8 +140,20 @@
           title="Toggle past-due items kept for 5 days"
         >
           <span class="btn-led" aria-hidden="true"></span>
-          <span class="btn-label">Past Due (5d)</span>
+          <span class="btn-label" id="past-due-btn-label">Past Due (5d)</span>
           <span class="btn-count" id="past-due-btn-count">0</span>
+        </button>
+
+        <button
+          type="button"
+          class="squishy-btn toolbar-btn is-hidden"
+          id="btn-flagged-only"
+          aria-pressed="false"
+          title="Show only announcements mentioning quizzes, exams, or dates"
+        >
+          <span class="btn-led btn-led-flag" aria-hidden="true"></span>
+          <span class="btn-label" id="flagged-btn-label">Quiz / Date</span>
+          <span class="btn-count" id="flagged-btn-count">0</span>
         </button>
 
         <button
@@ -136,8 +164,19 @@
           title="Show only files uploaded in the last 5 days"
         >
           <span class="btn-led" aria-hidden="true"></span>
-          <span class="btn-label">New (5d)</span>
+          <span class="btn-label" id="recent-files-btn-label">New (5d)</span>
           <span class="btn-count" id="recent-files-btn-count">0</span>
+        </button>
+
+        <button
+          type="button"
+          class="squishy-btn toolbar-btn"
+          id="btn-lang"
+          aria-pressed="false"
+          title="Switch language between English and Arabic"
+        >
+          <span class="btn-lang-badge" id="lang-badge" aria-hidden="true">AR</span>
+          <span class="btn-label" id="lang-label">عربي</span>
         </button>
 
         <button
@@ -158,7 +197,7 @@
           title="Download .ics calendar file for currently filtered upcoming deadlines"
         >
           <span class="btn-icon" aria-hidden="true">📅</span>
-          <span class="btn-label">Export .ics</span>
+          <span class="btn-label" id="export-btn-label">Export .ics</span>
         </button>
 
         <button
@@ -171,7 +210,7 @@
             <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
             <line x1="12" y1="18" x2="12.01" y2="18"></line>
           </svg>
-          <span class="btn-label">Add to Home</span>
+          <span class="btn-label" id="install-btn-label">Add to Home</span>
         </button>
       </div>
     </header>
@@ -238,7 +277,7 @@
         aria-expanded="false"
         aria-controls="course-rack"
       >
-        <span class="section-label">FILTER</span>
+        <span class="section-label" id="filter-section-label">FILTER</span>
         <span class="filter-toggle-meta">
           <span class="filter-active-summary" id="filter-active-summary">All Courses</span>
           <svg class="filter-chevron" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -267,12 +306,27 @@
         <button type="button" class="squishy-btn" id="btn-retry">Retry Feed</button>
       </div>
 
+      <!-- Flagged Quiz / Date-Mentioned Announcements Callout (Deadlines view) -->
+      <section class="flagged-banner is-hidden" id="flagged-ann-banner" aria-labelledby="flagged-banner-heading">
+        <div class="flagged-banner-header">
+          <div class="flagged-banner-title-group">
+            <span class="heading-led heading-led-flag" aria-hidden="true"></span>
+            <h2 class="flagged-banner-heading" id="flagged-banner-heading">Mentioned in Announcements</h2>
+            <span class="feed-badge" id="flagged-banner-badge">0</span>
+          </div>
+          <button type="button" class="squishy-btn flagged-banner-action" id="btn-view-flagged-anns">
+            View all
+          </button>
+        </div>
+        <div class="flagged-banner-list" id="flagged-banner-list"></div>
+      </section>
+
       <!-- Upcoming Deadlines Section -->
       <section class="feed-section is-hidden" id="upcoming-section" aria-labelledby="upcoming-heading">
         <div class="feed-header">
           <h2 class="feed-heading" id="upcoming-heading">
             <span class="heading-led heading-led-live" aria-hidden="true"></span>
-            Upcoming Deadlines
+            <span id="upcoming-heading-text">Upcoming Deadlines</span>
           </h2>
           <span class="feed-badge" id="upcoming-count-badge">0 items</span>
         </div>
@@ -284,8 +338,8 @@
         <div class="feed-header">
           <h2 class="feed-heading" id="past-heading">
             <span class="heading-led heading-led-past" aria-hidden="true"></span>
-            Recently Past Due
-            <span class="retention-pill">Kept 5 Days</span>
+            <span id="past-heading-text">Recently Past Due</span>
+            <span class="retention-pill" id="past-retention-pill">Kept 5 Days</span>
           </h2>
           <span class="feed-badge" id="past-count-badge">0 items</span>
         </div>
@@ -297,7 +351,7 @@
         <div class="feed-header">
           <h2 class="feed-heading" id="announcements-heading">
             <span class="heading-led heading-led-ann" aria-hidden="true"></span>
-            Lecturer Announcements
+            <span id="announcements-heading-text">Lecturer Announcements</span>
           </h2>
           <span class="feed-badge" id="announcements-count-badge">0 posts</span>
         </div>
@@ -309,7 +363,7 @@
         <div class="feed-header">
           <h2 class="feed-heading" id="exams-heading">
             <span class="heading-led heading-led-live" aria-hidden="true"></span>
-            Final Exams
+            <span id="exams-heading-text">Final Exams</span>
           </h2>
           <span class="feed-badge" id="exams-count-badge">0 exams</span>
         </div>
@@ -321,7 +375,7 @@
         <div class="feed-header">
           <h2 class="feed-heading" id="files-heading">
             <span class="heading-led heading-led-ann" aria-hidden="true"></span>
-            Course Files
+            <span id="files-heading-text">Course Files</span>
           </h2>
           <div class="files-header-actions">
             <button type="button" class="squishy-btn files-toggle-all-btn" id="btn-toggle-folders">
@@ -338,7 +392,7 @@
         <div class="feed-header">
           <h2 class="feed-heading" id="schedule-heading">
             <span class="heading-led heading-led-live" aria-hidden="true"></span>
-            Weekly Class Schedule
+            <span id="schedule-heading-text">Weekly Class Schedule</span>
           </h2>
           <span class="feed-badge" id="schedule-count-badge">4 classes</span>
         </div>
@@ -373,11 +427,15 @@
           </div>
         </div>
         <div class="ann-modal-top-right">
+          <span class="ann-flag-pill is-hidden" id="ann-modal-flag">
+            <span class="ann-flag-dot" aria-hidden="true"></span>
+            <span id="ann-modal-flag-label"></span>
+          </span>
           <span class="course-msg-pill is-hidden" id="ann-modal-kind" title="Lecturer course message addressed to all students">
             <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
             </svg>
-            <span>Course Message · All</span>
+            <span id="ann-modal-kind-label">Course Message · All</span>
           </span>
           <span class="posted-pill" id="ann-modal-age"></span>
           <button type="button" class="squishy-btn ann-modal-close" id="btn-close-modal" aria-label="Close announcement">
@@ -403,6 +461,6 @@
     </div>
   </div>
 
-  <script src="./app.js?v=27" defer></script>
+  <script src="./app.js?v=28" defer></script>
 </body>
 </html>

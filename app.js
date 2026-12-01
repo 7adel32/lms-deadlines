@@ -188,8 +188,8 @@
       pageTitleSchedule: 'Weekly Schedule — LMS Board',
       pastDueBtn: (days) => `Past Due (${days}d)`,
       pastDueTitle: (days) => `Toggle past-due items kept for ${days} days`,
-      flaggedBtn: 'Quiz / Date',
-      flaggedBtnTitle: 'Show only announcements mentioning quizzes, exams, or dates',
+      flaggedBtn: 'Quiz / Exam',
+      flaggedBtnTitle: 'Show only announcements mentioning quizzes or exams',
       recentFilesBtn: 'New (5d)',
       recentFilesTitle: 'Show only files uploaded in the last 5 days',
       langBadge: 'AR',
@@ -262,7 +262,7 @@
       pastHeading: 'Recently Past Due',
       keptDays: (days) => `Kept ${days} Days`,
       announcementsHeading: 'Lecturer Announcements',
-      flaggedBannerHeading: 'Mentioned in Announcements',
+      flaggedBannerHeading: 'Quizzes & Exams in Announcements',
       flaggedBannerViewAll: 'View all',
       examsHeading: 'Final Exams',
       filesHeading: 'Course Files',
@@ -310,7 +310,6 @@
       pastDuePrefix: (ago) => `PAST DUE · ${ago}`,
       hidesIn: (d, h) => `Hides in ${d}d ${h}h`,
       postedFallback: 'Posted',
-      tzAbbr: 'AST',
       openInLms: 'Open in LMS',
       openInLmsTitle: 'Open submission page in LMS',
       downloadBtn: 'Download',
@@ -320,11 +319,7 @@
       courseMessageAll: 'Course Message · All',
       courseMessageTitle: 'Lecturer course message addressed to all students',
       flagQuiz: 'Quiz / Exam',
-      flagDate: 'Date Mentioned',
-      flagBoth: 'Quiz · Date',
       flagQuizTitle: 'This announcement mentions a quiz or exam',
-      flagDateTitle: 'This announcement mentions a deadline, presentation, or schedule change',
-      flagBothTitle: 'This announcement mentions a quiz/exam and a date or schedule change',
       defaultInstructor: 'Course Instructor',
       defaultLecturer: 'Course Lecturer',
       externalLink: 'External Link',
@@ -340,7 +335,7 @@
       emptyDeadlinesFiltered: 'No deadlines match the selected course or search filter.',
       emptyDeadlinesDefault: 'No upcoming or 5-day past-due deadlines are currently posted.',
       emptyAnnsTitle: 'No matching announcements',
-      emptyAnnsFlagged: 'No quiz or date-mentioned announcements match this filter.',
+      emptyAnnsFlagged: 'No quiz or exam announcements match this filter.',
       emptyAnnsFiltered: 'No lecturer announcements match the selected course or search filter.',
       emptyAnnsDefault: 'No current-term lecturer announcements are currently posted.',
       emptyExamsTitle: 'No matching final exams',
@@ -353,8 +348,8 @@
       emptyScheduleTitle: 'No matching classes',
       emptyScheduleFiltered: 'No scheduled classes match the selected course or search filter.',
       emptyScheduleDefault: 'No weekly classes are configured.',
-      footerExams: 'Official final exam schedule · 16:30 – 18:30 AST · الدراسات العليا - طلاب',
-      footerSchedule: 'Weekly class timetable · Sun–Wed · 5:00 PM – 7:30 PM AST',
+      footerExams: 'Official final exam schedule · 16:30 – 18:30 · الدراسات العليا - طلاب',
+      footerSchedule: 'Weekly class timetable · Sun–Wed · 5:00 PM – 7:30 PM',
       footerAnnsWithDate: (stamp) => `Last change: ${stamp} · Current-term course announcements`,
       footerFilesWithDate: (stamp) =>
         `Last change: ${stamp} · Direct Blackboard links (requires LMS sign-in)`,
@@ -378,8 +373,8 @@
       pageTitleSchedule: 'جدول المقررات الأسبوعي',
       pastDueBtn: (days) => `متأخرة (${days} أيام)`,
       pastDueTitle: (days) => `إظهار أو إخفاء المواعيد المتأخرة المحفوظة لمدة ${days} أيام`,
-      flaggedBtn: 'اختبار / موعد',
-      flaggedBtnTitle: 'عرض الإعلانات التي تذكر اختبارات أو مواعيد فقط',
+      flaggedBtn: 'اختبار / كويز',
+      flaggedBtnTitle: 'عرض الإعلانات التي تذكر اختبارات أو كويزات فقط',
       recentFilesBtn: 'جديد (5 أيام)',
       recentFilesTitle: 'عرض الملفات المرفوعة خلال آخر 5 أيام فقط',
       langBadge: 'EN',
@@ -452,7 +447,7 @@
       pastHeading: 'متأخرة مؤخراً',
       keptDays: (days) => `محفوظة ${days} أيام`,
       announcementsHeading: 'إعلانات المحاضرين',
-      flaggedBannerHeading: 'اختبارات ومواعيد مذكورة في الإعلانات',
+      flaggedBannerHeading: 'اختبارات مذكورة في الإعلانات',
       flaggedBannerViewAll: 'عرض الكل',
       examsHeading: 'الاختبارات النهائية',
       filesHeading: 'ملفات المقررات',
@@ -492,15 +487,17 @@
       hijriSuffix: 'هجري',
       sectionMeta: (sec, cr) => `شعبة ${sec} · ${cr} ساعات`,
       roomLabel: (room) => `قاعة ${room}`,
-      agoMin: (m) => `منذ ${m} د`,
+      agoMin: (m) =>
+        m === 1 ? 'منذ دقيقة' : m === 2 ? 'منذ دقيقتين' : m <= 10 ? `منذ ${m} دقائق` : `منذ ${m} دقيقة`,
       agoHrMin: (h, m) => `منذ ${h}س ${m}د`,
-      agoHr: (h) => `منذ ${h} س`,
+      agoHr: (h) =>
+        h === 1 ? 'منذ ساعة' : h === 2 ? 'منذ ساعتين' : h <= 10 ? `منذ ${h} ساعات` : `منذ ${h} ساعة`,
       agoDayHr: (d, h) => `منذ ${d}ي ${h}س`,
-      agoDay: (d) => `منذ ${d} ي`,
+      agoDay: (d) =>
+        d === 1 ? 'منذ يوم' : d === 2 ? 'منذ يومين' : d <= 10 ? `منذ ${d} أيام` : `منذ ${d} يوماً`,
       pastDuePrefix: (ago) => `فات الموعد · ${ago}`,
       hidesIn: (d, h) => `يختفي خلال ${d}ي ${h}س`,
       postedFallback: 'منشور',
-      tzAbbr: 'ت.س',
       openInLms: 'فتح في البلاكبورد',
       openInLmsTitle: 'فتح صفحة التسليم في البلاكبورد',
       downloadBtn: 'تنزيل',
@@ -510,11 +507,7 @@
       courseMessageAll: 'رسالة المقرر · للجميع',
       courseMessageTitle: 'رسالة من محاضر المقرر موجّهة لجميع الطلبة',
       flagQuiz: 'اختبار / كويز',
-      flagDate: 'موعد مذكور',
-      flagBoth: 'اختبار · موعد',
       flagQuizTitle: 'يتضمن هذا الإعلان إشارة إلى اختبار أو كويز',
-      flagDateTitle: 'يتضمن هذا الإعلان إشارة إلى موعد تسليم أو عرض أو تعديل جدول',
-      flagBothTitle: 'يتضمن هذا الإعلان إشارة إلى اختبار وموعد أو تعديل جدول',
       defaultInstructor: 'أستاذ المقرر',
       defaultLecturer: 'محاضر المقرر',
       externalLink: 'رابط خارجي',
@@ -530,7 +523,7 @@
       emptyDeadlinesFiltered: 'لا توجد مواعيد تطابق المقرر أو البحث المحدد.',
       emptyDeadlinesDefault: 'لا توجد مواعيد قادمة أو متأخرة خلال آخر 5 أيام حالياً.',
       emptyAnnsTitle: 'لا توجد إعلانات مطابقة',
-      emptyAnnsFlagged: 'لا توجد إعلانات تتضمن اختبارات أو مواعيد تطابق التصفية الحالية.',
+      emptyAnnsFlagged: 'لا توجد إعلانات تتضمن اختبارات تطابق التصفية الحالية.',
       emptyAnnsFiltered: 'لا توجد إعلانات تطابق المقرر أو البحث المحدد.',
       emptyAnnsDefault: 'لا توجد إعلانات منشورة للمقررات في الفصل الحالي.',
       emptyExamsTitle: 'لا توجد اختبارات نهائية مطابقة',
@@ -543,8 +536,8 @@
       emptyScheduleTitle: 'لا توجد محاضرات مطابقة',
       emptyScheduleFiltered: 'لا توجد محاضرات تطابق المقرر أو البحث المحدد.',
       emptyScheduleDefault: 'لا توجد محاضرات أسبوعية مضافة حالياً.',
-      footerExams: 'جدول الاختبارات النهائية الرسمي · 16:30 – 18:30 ت.س · الدراسات العليا - طلاب',
-      footerSchedule: 'الجدول الدراسي الأسبوعي · الأحد–الأربعاء · 5:00 م – 7:30 م ت.س',
+      footerExams: 'جدول الاختبارات النهائية الرسمي · 16:30 – 18:30 · الدراسات العليا - طلاب',
+      footerSchedule: 'الجدول الدراسي الأسبوعي · الأحد–الأربعاء · 5:00 م – 7:30 م',
       footerAnnsWithDate: (stamp) => `آخر تحديث: ${stamp} · إعلانات المقررات للفصل الحالي`,
       footerFilesWithDate: (stamp) =>
         `آخر تحديث: ${stamp} · روابط مباشرة للبلاكبورد (يتطلب تسجيل الدخول)`,
@@ -1017,7 +1010,7 @@
       minute: '2-digit',
       hour12: true,
     });
-    return `${dateFmt.format(dt)} · ${timeFmt.format(dt)} ${tr().tzAbbr}`;
+    return `${dateFmt.format(dt)} · ${timeFmt.format(dt)}`;
   }
 
   function formatShortAstDate(ms) {
@@ -1279,16 +1272,12 @@
   }
 
   /* ------------------------------------------------------------------------
-     Auto-Flagging Quiz / Exam & Date-Mentioned Announcements
+     Auto-Flagging Quiz / Exam Announcements
      ------------------------------------------------------------------------ */
   const QUIZ_EN_RE =
     /\b(quiz(?:zes)?|pop\s+quiz|mid[\s-]?term(?:\s+exam)?|final\s+exam|mock\s+exam|practice\s+test|exam\b)\b/i;
   const QUIZ_AR_RE =
     /(?:كويز|ميد\s*تيرم|امتحان|اختبار(?:ات)?\s*(?:قصير(?:ة)?|نصفي(?:ة)?|فصلي(?:ة)?|نهائي(?:ة)?|عملي(?:ة)?|تجريبي(?:ة)?)|الاختبار\s*(?:القصير|النصفي|الفصلي|النهائي|العملي|التجريبي))/i;
-  const DATE_EN_RE =
-    /\b(deadline|due\s+date|due\s+(?:on|by|before)|extended?\b|extension\b|postponed?\b|rescheduled?\b|project\s+presentation|presentation\s+(?:on|schedule|date))\b/i;
-  const DATE_AR_RE =
-    /(?:آخر\s+موعد|موعد\s+(?:التسليم|العرض|المناقشة|الاختبار|الامتحان)|الموعد\s+النهائي|تمديد|تأجيل|تم\s+تمديد|تم\s+تأجيل)/i;
   const BYLAW_AR_RE = /لائحة\s+الدراسة\s+والاختبارات/g;
 
   const DATE_HINT_PATTERNS = [
@@ -1304,12 +1293,7 @@
     const cleaned = rawText.replace(BYLAW_AR_RE, '');
 
     const hasQuiz = QUIZ_EN_RE.test(cleaned) || QUIZ_AR_RE.test(cleaned);
-    const hasDate = DATE_EN_RE.test(cleaned) || DATE_AR_RE.test(cleaned);
-
-    let flagKind = null;
-    if (hasQuiz && hasDate) flagKind = 'both';
-    else if (hasQuiz) flagKind = 'quiz';
-    else if (hasDate) flagKind = 'date';
+    const flagKind = hasQuiz ? 'quiz' : null;
 
     let dateHint = '';
     if (flagKind) {
@@ -1331,14 +1315,8 @@
 
   function getFlagMeta(flagKind) {
     const copy = tr();
-    if (flagKind === 'both') {
-      return { className: 'is-both', label: copy.flagBoth, title: copy.flagBothTitle };
-    }
     if (flagKind === 'quiz') {
       return { className: 'is-quiz', label: copy.flagQuiz, title: copy.flagQuizTitle };
-    }
-    if (flagKind === 'date') {
-      return { className: 'is-date', label: copy.flagDate, title: copy.flagDateTitle };
     }
     return null;
   }
@@ -2057,7 +2035,7 @@
       day: 'numeric',
       year: 'numeric',
     });
-    const formattedDate = `${dateFmt.format(new Date(item.dueMs))} · ${item.time_range} ${copy.tzAbbr}`;
+    const formattedDate = `${dateFmt.format(new Date(item.dueMs))} · ${item.time_range}`;
     const titleText = item.title === 'Final Exam' ? copy.finalExamTitle : item.title;
 
     return `
@@ -2610,7 +2588,7 @@
             <span class="lcd-countdown js-sched-countdown">${renderCountdownHtml(timing, nowMs)}</span>
             <span class="lcd-retention">${escapeHtml(copy.roomLabel(item.room))}</span>
           </div>
-          <div class="lcd-datetime">${escapeHtml(item.time_range)} ${escapeHtml(copy.tzAbbr)}</div>
+          <div class="lcd-datetime">${escapeHtml(item.time_range)}</div>
         </div>
       </article>
     `;

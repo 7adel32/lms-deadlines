@@ -2181,14 +2181,12 @@ html[data-theme="dark"] .ann-flag-pill {
   border-color: rgba(251, 191, 36, 0.32);
 }
 
-.ann-flag-pill.is-quiz,
-.ann-flag-pill.is-both {
+.ann-flag-pill.is-quiz {
   color: #b91c1c;
   border-color: rgba(239, 68, 68, 0.36);
 }
 
-html[data-theme="dark"] .ann-flag-pill.is-quiz,
-html[data-theme="dark"] .ann-flag-pill.is-both {
+html[data-theme="dark"] .ann-flag-pill.is-quiz {
   color: #fca5a5;
   border-color: rgba(248, 113, 113, 0.34);
 }
@@ -2202,8 +2200,7 @@ html[data-theme="dark"] .ann-flag-pill.is-both {
   box-shadow: 0 0 6px rgba(245, 158, 11, 0.7);
 }
 
-.ann-flag-pill.is-quiz .ann-flag-dot,
-.ann-flag-pill.is-both .ann-flag-dot {
+.ann-flag-pill.is-quiz .ann-flag-dot {
   background: var(--led-urgent);
   box-shadow: 0 0 6px rgba(239, 68, 68, 0.75);
 }
@@ -2379,12 +2376,14 @@ html[dir="rtl"] .subject-row-title {
 html[dir="rtl"] .telemetry-label,
 html[dir="rtl"] .section-label,
 html[dir="rtl"] .urgency-pill,
+html[dir="rtl"] .posted-pill,
 html[dir="rtl"] .course-msg-pill,
 html[dir="rtl"] .ann-flag-pill,
 html[dir="rtl"] .retention-pill,
 html[dir="rtl"] .sync-pill,
 html[dir="rtl"] .file-new-badge,
-html[dir="rtl"] .hw-seg-tag {
+html[dir="rtl"] .hw-seg-tag,
+html[dir="rtl"] .lcd-retention {
   font-family: 'IBM Plex Sans Arabic', 'JetBrains Mono', sans-serif;
   letter-spacing: 0;
   text-transform: none;

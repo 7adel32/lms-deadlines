@@ -311,11 +311,9 @@
       urgencyPast: 'Past Due',
       hwTagLeft: 'LEFT',
       hwTagEndsIn: 'ENDS IN',
-      hwTagStartsIn: 'STARTS IN',
       countdownLeft: (str) => `${str} left`,
       countdownDaysHours: (d, h) => `${d}d ${h}h left`,
       schedEndsIn: (str) => `Ends in ${str}`,
-      schedStartsIn: (str) => `Starts in ${str}`,
       schedInDaysHours: (d, h) => `In ${d}d ${h}h`,
       schedInClass: 'In Class',
       schedToday: 'Today',
@@ -496,11 +494,9 @@
       urgencyPast: 'فات الموعد',
       hwTagLeft: 'متبقي',
       hwTagEndsIn: 'ينتهي خلال',
-      hwTagStartsIn: 'يبدأ خلال',
       countdownLeft: (str) => `متبقي ${str}`,
       countdownDaysHours: (d, h) => `متبقي ${arDayHour(d, h)}`,
       schedEndsIn: (str) => `ينتهي خلال ${str}`,
-      schedStartsIn: (str) => `يبدأ خلال ${str}`,
       schedInDaysHours: (d, h) => `بعد ${arDayHour(d, h)}`,
       schedInClass: 'جارية الآن',
       schedToday: 'اليوم',
@@ -2526,9 +2522,9 @@
         isHwActive: true,
         isHwCritical: remSec < 3600,
         hwTimeStr,
-        hwTag: copy.hwTagStartsIn,
+        hwTag: '',
         sortMs: remSec * 1000,
-        countdown: copy.schedStartsIn(hwTimeStr),
+        countdown: hwTimeStr,
         urgencyClass: 'urgency-soon',
         urgencyLabel: copy.schedToday,
       };
@@ -2544,14 +2540,14 @@
     const s = secUntilStart % 60;
     const isHwActive = secUntilStart < 86400;
     const hwTimeStr = isHwActive ? `${pad2(h)}:${pad2(m)}:${pad2(s)}` : '';
-    const countdown = isHwActive ? copy.schedStartsIn(hwTimeStr) : copy.schedInDaysHours(d, h);
+    const countdown = isHwActive ? hwTimeStr : copy.schedInDaysHours(d, h);
     return {
       isToday: false,
       inClass: false,
       isHwActive,
       isHwCritical: isHwActive && secUntilStart < 3600,
       hwTimeStr,
-      hwTag: isHwActive ? copy.hwTagStartsIn : '',
+      hwTag: '',
       sortMs: secUntilStart * 1000,
       countdown,
       urgencyClass: dayDiff === 1 ? 'urgency-soon' : 'urgency-normal',

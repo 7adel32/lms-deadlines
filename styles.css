@@ -1796,11 +1796,23 @@ html[data-theme="dark"] .squishy-btn.card-lms-link {
 .file-course-card.accent-5 { --card-accent: var(--c5); --card-accent-rgb: var(--c5-rgb); --card-glow: var(--c5-glow); }
 
 .file-tree-well {
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: var(--lcd-bg);
-  border: 1px solid var(--lcd-border);
-  box-shadow: var(--lcd-shadow);
+  padding: 12px 13px;
+  border-radius: 11px;
+  background-color: #fcfcfa;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  border: 1px solid rgba(36, 32, 26, 0.12);
+  box-shadow:
+    0 2px 0 #dedbd4,
+    0 4px 8px rgba(24, 22, 18, 0.1);
+}
+
+html[data-theme="dark"] .file-tree-well {
+  background-color: #1e1d1b;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.055'/%3E%3C/svg%3E");
+  border-color: rgba(255, 255, 255, 0.09);
+  box-shadow:
+    0 2px 0 #11100f,
+    0 5px 10px rgba(0, 0, 0, 0.5);
 }
 
 .file-tree-list {
@@ -2397,7 +2409,8 @@ html[dir="rtl"] .hw-seg-wrap {
   unicode-bidi: isolate;
 }
 
-html[dir="rtl"] .hw-seg-svg {
+html[dir="rtl"] .hw-seg-svg,
+html[dir="rtl"] .file-tree-well {
   direction: ltr;
 }
 

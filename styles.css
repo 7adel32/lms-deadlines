@@ -1054,6 +1054,7 @@ html[data-theme="dark"] .lcd-well-warn .lcd-value {
 }
 
 .course-code-inline {
+  align-self: flex-start;
   font-family: 'JetBrains Mono', monospace;
   font-size: 0.72rem;
   font-weight: 700;
@@ -2203,19 +2204,6 @@ html[data-theme="dark"] .ann-flag-pill.is-quiz {
 .ann-flag-pill.is-quiz .ann-flag-dot {
   background: var(--led-urgent);
   box-shadow: 0 0 6px rgba(239, 68, 68, 0.75);
-}
-
-.announcement-card.is-flagged {
-  box-shadow:
-    inset 0 calc(0.0625 * var(--sq)) 0 0 var(--key-top-highlight),
-    inset 0 0 0 1.5px rgba(245, 158, 11, 0.38),
-    0 calc(0.0625 * var(--sq)) 0 0 var(--key-s1),
-    0 calc(0.125 * var(--sq)) 0 0 var(--key-s2),
-    0 calc(0.25 * var(--sq)) 0 0 var(--key-s3),
-    0 calc(0.3125 * var(--sq)) 0 0 var(--key-s4),
-    0 calc(0.375 * var(--sq)) 0 0 var(--key-s5),
-    0 calc(0.425 * var(--sq)) 0 0 var(--key-s6),
-    0 calc(0.425 * var(--sq)) calc(0.5 * var(--sq)) 0 var(--key-ambient);
 }
 
 /* Deadlines View: Flagged Announcements Callout Tray */

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-11-30T16:51:41Z",
+  "generated_at": "2026-12-01T07:49:27Z",
   "past_due_retention_days": 5,
   "courses": [
     {
@@ -41,18 +41,6 @@
     }
   ],
   "deadlines": [
-    {
-      "id": "6d957ee3b2c4",
-      "title": "QUIZ # 1",
-      "course_slug": "602-csc",
-      "course_code": "602 CSC",
-      "course_short_name": "الرياضيات الحاسوبية",
-      "course_full_name": "الرياضيات الحاسوبية 602 CSC_شعبة(227)نظري",
-      "doctor": "د. محمد زيشان عالم",
-      "due_iso": "2026-11-26T07:36:01Z",
-      "accent_index": 1,
-      "lms_url": "https://lms.ut.edu.sa/ultra/courses/_203640_1/outline"
-    },
     {
       "id": "bb3257a2578b",
       "title": "Project 2",

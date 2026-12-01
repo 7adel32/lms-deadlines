@@ -173,11 +173,14 @@
     lastFocusedCard: null,
   };
 
-  function arUnit(n, one, two, few, many) {
+  function arUnit(n, one, two, few, many, singular = one) {
+    if (n === 0) return `0 ${singular}`;
     if (n === 1) return one;
     if (n === 2) return two;
-    if (n >= 3 && n <= 10) return `${n} ${few}`;
-    return `${n} ${many}`;
+    const mod100 = n % 100;
+    if (mod100 >= 3 && mod100 <= 10) return `${n} ${few}`;
+    if (mod100 >= 11) return `${n} ${many}`;
+    return `${n} ${singular}`;
   }
 
   function arDays(d) {
@@ -482,12 +485,12 @@
       examsHeading: 'الاختبارات النهائية',
       filesHeading: 'ملفات المقررات',
       scheduleHeading: 'الجدول الدراسي الأسبوعي',
-      itemCount: (n) => (n === 1 ? 'عنصر واحد' : n === 2 ? 'عنصران' : `${n} عناصر`),
-      postCount: (n) => (n === 1 ? 'إعلان واحد' : n === 2 ? 'إعلانان' : `${n} إعلانات`),
-      examCount: (n) => (n === 1 ? 'اختبار واحد' : n === 2 ? 'اختباران' : `${n} اختبارات`),
-      fileCount: (n) => (n === 1 ? 'ملف واحد' : n === 2 ? 'ملفان' : `${n} ملفات`),
-      folderCount: (n) => (n === 1 ? 'مجلد واحد' : n === 2 ? 'مجلدان' : `${n} مجلدات`),
-      classCount: (n) => (n === 1 ? 'محاضرة واحدة' : n === 2 ? 'محاضرتان' : `${n} محاضرات`),
+      itemCount: (n) => arUnit(n, 'عنصر واحد', 'عنصران', 'عناصر', 'عنصراً', 'عنصر'),
+      postCount: (n) => arUnit(n, 'إعلان واحد', 'إعلانان', 'إعلانات', 'إعلاناً', 'إعلان'),
+      examCount: (n) => arUnit(n, 'اختبار واحد', 'اختباران', 'اختبارات', 'اختباراً', 'اختبار'),
+      fileCount: (n) => arUnit(n, 'ملف واحد', 'ملفان', 'ملفات', 'ملفاً', 'ملف'),
+      folderCount: (n) => arUnit(n, 'مجلد واحد', 'مجلدان', 'مجلدات', 'مجلداً', 'مجلد'),
+      classCount: (n) => arUnit(n, 'محاضرة واحدة', 'محاضرتان', 'محاضرات', 'محاضرة', 'محاضرة'),
       urgencyUrgent: 'أقل من 24 ساعة',
       urgencySoon: 'قريباً',
       urgencyNormal: 'مجدول',

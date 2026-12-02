@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lms-board-v5';
+const CACHE_NAME = 'lms-board-v6';
 
 const PRECACHE_URLS = [
   './',

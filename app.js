@@ -130,25 +130,6 @@
       room: '1-4-2-13',
       accent_index: 2,
     },
-    {
-      id: 'sched-608-csc',
-      course_slug: '608-csc',
-      course_code: '608 CSC',
-      course_short_name: 'طرق بحث',
-      course_full_name: 'طرق بحث 608 CSC',
-      doctor: 'د. محمد الوكيل',
-      section: '229',
-      credits: 3,
-      day_of_week: 3, // Wednesday
-      day_name: 'Wednesday',
-      start_hour: 17,
-      start_minute: 0,
-      end_hour: 19,
-      end_minute: 30,
-      time_range: '5:00 PM – 7:30 PM',
-      room: '1-4-2-18',
-      accent_index: 3,
-    },
   ];
 
   const state = {

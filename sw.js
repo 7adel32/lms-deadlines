@@ -1,10 +1,10 @@
-const CACHE_NAME = 'lms-board-v4';
+const CACHE_NAME = 'lms-board-v5';
 
 const PRECACHE_URLS = [
   './',
   './index.html',
   './styles.css?v=32',
-  './app.js?v=39',
+  './app.js?v=40',
   './manifest.json',
   './favicon.svg',
   './icon-192.png',
@@ -67,7 +67,7 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Network-first with offline cache backup (zero background polling)
+// Network-first with offline cache backup
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;

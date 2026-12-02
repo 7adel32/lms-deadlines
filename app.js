@@ -12,6 +12,8 @@
   const HEARTBEAT_GIST_URL =
     'https://gist.githubusercontent.com/7adel32/1fe89feb5d0592812b2b6fea91910980/raw/heartbeat.json';
   const HEARTBEAT_OFFLINE_THRESHOLD_MS = HOUR_MS;
+  const AUTO_REFRESH_INTERVAL_MS = 20 * MIN_MS;
+  const AUTO_REFRESH_CHECK_MS = MIN_MS;
 
   // Static course final exams (fixed official schedule, never overwritten by LMS sync)
   const STATIC_FINAL_EXAMS = [
@@ -2876,8 +2878,17 @@
     return backup ? { data: backup, fromCache: true } : null;
   }
 
+  let feedRefreshInFlight = false;
+  let lastFeedFetchMs = 0;
+  let lastFeedSignatures = {
+    deadlines: null,
+    announcements: null,
+    files: null,
+  };
+  let swRegistration = null;
+
   async function fetchJsonFeed(path) {
-    const cacheBuster = Math.floor(Date.now() / 60000);
+    const cacheBuster = Date.now();
     const resp = await fetch(`${path}?t=${cacheBuster}`, { cache: 'no-store' });
     if (!resp.ok) {
       throw new Error(`Feed returned HTTP ${resp.status}`);
@@ -2887,118 +2898,170 @@
     return { data, fromCache };
   }
 
-  async function loadFeed() {
-    els.loadingState.classList.remove('is-hidden');
-    els.errorState.classList.add('is-hidden');
-    els.syncStatus.classList.remove('is-error');
-    els.syncText.textContent = tr().loadingFeed;
+  async function loadFeed({ silent = false } = {}) {
+    if (feedRefreshInFlight) return;
+    feedRefreshInFlight = true;
 
-    const [dlRes, annRes, filesRes, hbRes] = await Promise.allSettled([
-      fetchJsonFeed('./deadlines.json'),
-      fetchJsonFeed('./announcements.json'),
-      fetchJsonFeed('./files.json'),
-      fetchJsonFeed(HEARTBEAT_GIST_URL),
-    ]);
+    if (!silent) {
+      els.loadingState.classList.remove('is-hidden');
+      els.errorState.classList.add('is-hidden');
+      els.syncStatus.classList.remove('is-error');
+      els.syncText.textContent = tr().loadingFeed;
+    }
 
-    let dlCourses = [];
-    let annCourses = [];
-    let filesCourses = [];
+    const prevMeta = {
+      dlErr: state.deadlinesError,
+      annErr: state.announcementsError,
+      filesErr: state.filesError,
+      dlCached: state.deadlinesCached,
+      annCached: state.announcementsCached,
+      filesCached: state.filesCached,
+    };
 
-    const dlPayload = resolveFeedPayload(dlRes, 'lms_backup_deadlines');
-    if (dlPayload) {
-      const { data = {}, fromCache = false } = dlPayload;
-      state.deadlinesCached = fromCache;
-      dlCourses = Array.isArray(data.courses) ? data.courses : [];
-      const rawDeadlines = Array.isArray(data.deadlines) ? data.deadlines : [];
-      const parsedDeadlines = [];
-      for (const item of rawDeadlines) {
-        const dueMs = Date.parse(item.due_iso);
-        if (Number.isNaN(dueMs)) continue;
-        parsedDeadlines.push({
-          id: String(item.id || `${item.course_slug}-${item.title}-${item.due_iso}`),
-          title: String(item.title || 'Untitled Deadline'),
-          course_slug: String(item.course_slug || 'course'),
-          course_code: String(item.course_code || 'COURSE'),
-          course_short_name: String(item.course_short_name || item.course_full_name || 'Course'),
-          course_full_name: String(item.course_full_name || item.course_short_name || 'Course'),
-          doctor: String(item.doctor || ''),
-          due_iso: String(item.due_iso),
-          dueMs,
-          accent_index: Number.isFinite(Number(item.accent_index)) ? Number(item.accent_index) : 0,
-          lms_url: isSafeHttpUrl(item.lms_url) ? item.lms_url.trim() : '',
-        });
+    try {
+      const [dlRes, annRes, filesRes, hbRes] = await Promise.allSettled([
+        fetchJsonFeed('./deadlines.json'),
+        fetchJsonFeed('./announcements.json'),
+        fetchJsonFeed('./files.json'),
+        fetchJsonFeed(HEARTBEAT_GIST_URL),
+      ]);
+
+      let dlCourses = [];
+      let annCourses = [];
+      let filesCourses = [];
+
+      const dlPayload = resolveFeedPayload(dlRes, 'lms_backup_deadlines');
+      if (dlPayload) {
+        const { data = {}, fromCache = false } = dlPayload;
+        state.deadlinesCached = fromCache;
+        dlCourses = Array.isArray(data.courses) ? data.courses : [];
+        const rawDeadlines = Array.isArray(data.deadlines) ? data.deadlines : [];
+        const parsedDeadlines = [];
+        for (const item of rawDeadlines) {
+          const dueMs = Date.parse(item.due_iso);
+          if (Number.isNaN(dueMs)) continue;
+          parsedDeadlines.push({
+            id: String(item.id || `${item.course_slug}-${item.title}-${item.due_iso}`),
+            title: String(item.title || 'Untitled Deadline'),
+            course_slug: String(item.course_slug || 'course'),
+            course_code: String(item.course_code || 'COURSE'),
+            course_short_name: String(item.course_short_name || item.course_full_name || 'Course'),
+            course_full_name: String(item.course_full_name || item.course_short_name || 'Course'),
+            doctor: String(item.doctor || ''),
+            due_iso: String(item.due_iso),
+            dueMs,
+            accent_index: Number.isFinite(Number(item.accent_index)) ? Number(item.accent_index) : 0,
+            lms_url: isSafeHttpUrl(item.lms_url) ? item.lms_url.trim() : '',
+          });
+        }
+        state.deadlines = parsedDeadlines;
+        state.deadlinesGeneratedAt = data.generated_at || null;
+        state.deadlinesRetentionDays = Number(data.past_due_retention_days) || 5;
+        state.deadlinesError = null;
+      } else {
+        state.deadlinesError =
+          (dlRes.reason && dlRes.reason.message) || 'Could not fetch deadlines.json';
       }
-      state.deadlines = parsedDeadlines;
-      state.deadlinesGeneratedAt = data.generated_at || null;
-      state.deadlinesRetentionDays = Number(data.past_due_retention_days) || 5;
-      state.deadlinesError = null;
-    } else {
-      state.deadlinesError =
-        (dlRes.reason && dlRes.reason.message) || 'Could not fetch deadlines.json';
-    }
 
-    const annPayload = resolveFeedPayload(annRes, 'lms_backup_announcements');
-    if (annPayload) {
-      const { data = {}, fromCache = false } = annPayload;
-      state.announcementsCached = fromCache;
-      annCourses = Array.isArray(data.courses) ? data.courses : [];
-      const rawAnns = Array.isArray(data.announcements) ? data.announcements : [];
-      const parsedAnns = [];
-      for (const item of rawAnns) {
-        const parsedMs = item.posted_iso ? Date.parse(item.posted_iso) : NaN;
-        const title = String(item.title || 'Course Announcement');
-        const body = String(item.body || '');
-        const flags = detectAnnouncementFlags(title, body);
-        parsedAnns.push({
-          id: String(item.id || `${item.course_slug}-${item.title}-${item.posted_iso || ''}`),
-          title,
-          body,
-          course_slug: String(item.course_slug || 'course'),
-          course_code: String(item.course_code || 'COURSE'),
-          course_short_name: String(item.course_short_name || item.course_full_name || 'Course'),
-          course_full_name: String(item.course_full_name || item.course_short_name || 'Course'),
-          doctor: String(item.doctor || ''),
-          posted_iso: String(item.posted_iso || ''),
-          postedMs: Number.isNaN(parsedMs) ? NaN : parsedMs,
-          accent_index: Number.isFinite(Number(item.accent_index)) ? Number(item.accent_index) : 0,
-          kind: item.kind === 'course_message' ? 'course_message' : 'announcement',
-          links: Array.isArray(item.links) ? item.links : [],
-          attachments: Array.isArray(item.attachments) ? item.attachments : [],
-          isFlagged: flags.isFlagged,
-          flagKind: flags.flagKind,
-          dateHint: flags.dateHint,
-        });
+      const annPayload = resolveFeedPayload(annRes, 'lms_backup_announcements');
+      if (annPayload) {
+        const { data = {}, fromCache = false } = annPayload;
+        state.announcementsCached = fromCache;
+        annCourses = Array.isArray(data.courses) ? data.courses : [];
+        const rawAnns = Array.isArray(data.announcements) ? data.announcements : [];
+        const parsedAnns = [];
+        for (const item of rawAnns) {
+          const parsedMs = item.posted_iso ? Date.parse(item.posted_iso) : NaN;
+          const title = String(item.title || 'Course Announcement');
+          const body = String(item.body || '');
+          const flags = detectAnnouncementFlags(title, body);
+          parsedAnns.push({
+            id: String(item.id || `${item.course_slug}-${item.title}-${item.posted_iso || ''}`),
+            title,
+            body,
+            course_slug: String(item.course_slug || 'course'),
+            course_code: String(item.course_code || 'COURSE'),
+            course_short_name: String(item.course_short_name || item.course_full_name || 'Course'),
+            course_full_name: String(item.course_full_name || item.course_short_name || 'Course'),
+            doctor: String(item.doctor || ''),
+            posted_iso: String(item.posted_iso || ''),
+            postedMs: Number.isNaN(parsedMs) ? NaN : parsedMs,
+            accent_index: Number.isFinite(Number(item.accent_index)) ? Number(item.accent_index) : 0,
+            kind: item.kind === 'course_message' ? 'course_message' : 'announcement',
+            links: Array.isArray(item.links) ? item.links : [],
+            attachments: Array.isArray(item.attachments) ? item.attachments : [],
+            isFlagged: flags.isFlagged,
+            flagKind: flags.flagKind,
+            dateHint: flags.dateHint,
+          });
+        }
+        state.announcements = parsedAnns;
+        state.announcementsGeneratedAt = data.generated_at || null;
+        state.announcementsError = null;
+      } else {
+        state.announcementsError =
+          (annRes.reason && annRes.reason.message) || 'Could not fetch announcements.json';
       }
-      state.announcements = parsedAnns;
-      state.announcementsGeneratedAt = data.generated_at || null;
-      state.announcementsError = null;
-    } else {
-      state.announcementsError =
-        (annRes.reason && annRes.reason.message) || 'Could not fetch announcements.json';
-    }
 
-    const filesPayload = resolveFeedPayload(filesRes, 'lms_backup_files');
-    if (filesPayload) {
-      const { data = {}, fromCache = false } = filesPayload;
-      state.filesCached = fromCache;
-      filesCourses = Array.isArray(data.courses) ? data.courses : [];
-      state.fileTrees = Array.isArray(data.course_trees) ? data.course_trees : [];
-      state.filesGeneratedAt = data.generated_at || null;
-      state.filesError = null;
-    } else {
-      state.fileTrees = [];
-      state.filesError =
-        (filesRes.reason && filesRes.reason.message) || 'Could not fetch files.json';
-    }
+      const filesPayload = resolveFeedPayload(filesRes, 'lms_backup_files');
+      if (filesPayload) {
+        const { data = {}, fromCache = false } = filesPayload;
+        state.filesCached = fromCache;
+        filesCourses = Array.isArray(data.courses) ? data.courses : [];
+        state.fileTrees = Array.isArray(data.course_trees) ? data.course_trees : [];
+        state.filesGeneratedAt = data.generated_at || null;
+        state.filesError = null;
+      } else {
+        state.fileTrees = [];
+        state.filesError =
+          (filesRes.reason && filesRes.reason.message) || 'Could not fetch files.json';
+      }
 
-    const hbPayload = resolveFeedPayload(hbRes, 'lms_backup_heartbeat');
-    if (hbPayload && hbPayload.data && hbPayload.data.last_checked_at) {
-      state.lastCheckedAt = String(hbPayload.data.last_checked_at);
-    }
+      const hbPayload = resolveFeedPayload(hbRes, 'lms_backup_heartbeat');
+      if (hbPayload && hbPayload.data && hbPayload.data.last_checked_at) {
+        state.lastCheckedAt = String(hbPayload.data.last_checked_at);
+      }
 
-    state.courses = mergeCourses(dlCourses, annCourses, filesCourses);
-    els.loadingState.classList.add('is-hidden');
-    renderAll();
+      state.courses = mergeCourses(dlCourses, annCourses, filesCourses);
+
+      const nextSignatures = {
+        deadlines: dlPayload ? JSON.stringify(dlPayload.data || null) : null,
+        announcements: annPayload ? JSON.stringify(annPayload.data || null) : null,
+        files: filesPayload ? JSON.stringify(filesPayload.data || null) : null,
+      };
+      const contentChanged =
+        nextSignatures.deadlines !== lastFeedSignatures.deadlines ||
+        nextSignatures.announcements !== lastFeedSignatures.announcements ||
+        nextSignatures.files !== lastFeedSignatures.files ||
+        state.deadlinesError !== prevMeta.dlErr ||
+        state.announcementsError !== prevMeta.annErr ||
+        state.filesError !== prevMeta.filesErr ||
+        state.deadlinesCached !== prevMeta.dlCached ||
+        state.announcementsCached !== prevMeta.annCached ||
+        state.filesCached !== prevMeta.filesCached;
+
+      lastFeedSignatures = nextSignatures;
+      lastFeedFetchMs = Date.now();
+      els.loadingState.classList.add('is-hidden');
+
+      if (!silent || contentChanged) {
+        renderAll();
+      } else {
+        updateFeedMetaChrome();
+      }
+    } finally {
+      feedRefreshInFlight = false;
+    }
+  }
+
+  function maybeRefreshFeed() {
+    if (document.visibilityState === 'hidden') return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+    if (Date.now() - lastFeedFetchMs < AUTO_REFRESH_INTERVAL_MS) return;
+    if (swRegistration) {
+      swRegistration.update().catch(() => {});
+    }
+    loadFeed({ silent: true });
   }
 
   /* ------------------------------------------------------------------------
@@ -3276,7 +3339,23 @@
     });
 
     window.addEventListener('online', () => {
-      loadFeed();
+      loadFeed({ silent: lastFeedFetchMs > 0 });
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        maybeRefreshFeed();
+      }
+    });
+
+    window.addEventListener('focus', () => {
+      maybeRefreshFeed();
+    });
+
+    window.addEventListener('pageshow', (e) => {
+      if (e.persisted) {
+        maybeRefreshFeed();
+      }
     });
   }
 
@@ -3297,7 +3376,12 @@
 
   function initPwaInstall() {
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
+      navigator.serviceWorker
+        .register('./sw.js')
+        .then((reg) => {
+          swRegistration = reg;
+        })
+        .catch(() => {});
     }
 
     window.addEventListener('beforeinstallprompt', (e) => {
@@ -3336,6 +3420,7 @@
     initPwaInstall();
     loadFeed();
     setInterval(tickCountdowns, 1000);
+    setInterval(maybeRefreshFeed, AUTO_REFRESH_CHECK_MS);
   }
 
   init();

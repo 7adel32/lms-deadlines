@@ -9,6 +9,9 @@
   const WEEK_MS = 7 * DAY_MS;
   const RECENT_FILE_WINDOW_MS = 5 * DAY_MS;
   const FLAGGED_BANNER_WINDOW_MS = 14 * DAY_MS;
+  const HEARTBEAT_GIST_URL =
+    'https://gist.githubusercontent.com/7adel32/1fe89feb5d0592812b2b6fea91910980/raw/heartbeat.json';
+  const HEARTBEAT_OFFLINE_THRESHOLD_MS = HOUR_MS;
 
   // Static course final exams (fixed official schedule, never overwritten by LMS sync)
   const STATIC_FINAL_EXAMS = [
@@ -159,10 +162,14 @@
     deadlinesGeneratedAt: null,
     announcementsGeneratedAt: null,
     filesGeneratedAt: null,
+    lastCheckedAt: null,
     deadlinesRetentionDays: 5,
     deadlinesError: null,
     announcementsError: null,
     filesError: null,
+    deadlinesCached: false,
+    announcementsCached: false,
+    filesCached: false,
     selectedCourse: null, // null = All Courses
     showPastDue: true,
     flaggedOnly: false,
@@ -245,7 +252,9 @@
       collapseAll: 'Collapse All',
       expandAll: 'Expand All',
       loadingFeed: 'Loading feed…',
-      feedOffline: 'Feed offline',
+      feedOffline: 'Offline',
+      offlineCached: 'Offline',
+      offlineCachedWithTime: (rel) => `Offline · ${rel}`,
       fixedSchedule: 'Fixed schedule',
       termBadge: 'Term 1 · 1448/1449',
       upToDate: 'Up to date',
@@ -253,6 +262,10 @@
       updatedMinAgo: (m) => `Updated ${m}m ago`,
       updatedHrAgo: (h) => `Updated ${h}h ago`,
       updatedDayAgo: (d) => `Updated ${d}d ago`,
+      lastSyncJustNow: 'Last sync just now',
+      lastSyncMinAgo: (m) => `Last sync ${m}m ago`,
+      syncOfflineHr: (h) => `Offline for ${h}h`,
+      syncOfflineDay: (d) => `Offline for ${d}d`,
       statUpcoming: 'UPCOMING',
       statUpcomingSub: 'active',
       statSoon: 'DUE ≤ 48H',
@@ -428,7 +441,9 @@
       collapseAll: 'طي الكل',
       expandAll: 'توسيع الكل',
       loadingFeed: 'جارٍ تحميل البيانات…',
-      feedOffline: 'تعذّر الاتصال',
+      feedOffline: 'غير متصل',
+      offlineCached: 'غير متصل',
+      offlineCachedWithTime: (rel) => `غير متصل · ${rel}`,
       fixedSchedule: 'جدول ثابت',
       termBadge: 'الفصل الأول · 1448/1449',
       upToDate: 'محدّث',
@@ -436,6 +451,10 @@
       updatedMinAgo: (m) => `تحديث قبل ${arMins(m)}`,
       updatedHrAgo: (h) => `تحديث قبل ${arHours(h)}`,
       updatedDayAgo: (d) => `تحديث قبل ${arDays(d)}`,
+      lastSyncJustNow: 'آخر مزامنة الآن',
+      lastSyncMinAgo: (m) => `آخر مزامنة قبل ${arMins(m)}`,
+      syncOfflineHr: (h) => `غير متصل منذ ${arHours(h)}`,
+      syncOfflineDay: (d) => `غير متصل منذ ${arDays(d)}`,
       statUpcoming: 'القادمة',
       statUpcomingSub: 'نشط',
       statSoon: 'خلال 48 ساعة',
@@ -584,6 +603,8 @@
   const els = {
     syncStatus: document.getElementById('sync-status'),
     syncText: document.getElementById('sync-text'),
+    heartbeatStatus: document.getElementById('heartbeat-status'),
+    heartbeatText: document.getElementById('heartbeat-text'),
     siteTitlePrefix: document.getElementById('site-title-prefix'),
     viewSwitcher: document.getElementById('view-switcher'),
     btnViewMenu: document.getElementById('btn-view-menu'),
@@ -1088,6 +1109,36 @@
     return state.deadlinesGeneratedAt || state.announcementsGeneratedAt;
   }
 
+  function updateHeartbeatChrome() {
+    if (!els.heartbeatStatus || !els.heartbeatText) return;
+    const isStaticView =
+      state.activeView === 'final-exams' || state.activeView === 'schedule';
+    const ms = state.lastCheckedAt ? Date.parse(state.lastCheckedAt) : NaN;
+    if (isStaticView || Number.isNaN(ms)) {
+      els.heartbeatStatus.hidden = true;
+      return;
+    }
+
+    const copy = tr();
+    const diffMs = Math.max(0, Date.now() - ms);
+    els.heartbeatStatus.hidden = false;
+
+    if (diffMs > HEARTBEAT_OFFLINE_THRESHOLD_MS) {
+      els.heartbeatStatus.classList.add('is-error');
+      const diffHr = Math.floor(diffMs / HOUR_MS);
+      els.heartbeatText.textContent =
+        diffHr >= 24
+          ? copy.syncOfflineDay(Math.round(diffHr / 24))
+          : copy.syncOfflineHr(Math.max(1, diffHr));
+      return;
+    }
+
+    els.heartbeatStatus.classList.remove('is-error');
+    const diffMin = Math.round(diffMs / MIN_MS);
+    els.heartbeatText.textContent =
+      diffMin < 1 ? copy.lastSyncJustNow : copy.lastSyncMinAgo(diffMin);
+  }
+
   function updateFeedMetaChrome() {
     const isAnn = state.activeView === 'announcements';
     const isExams = state.activeView === 'final-exams';
@@ -1098,12 +1149,14 @@
       els.syncStatus.classList.remove('is-error');
       els.syncText.textContent = copy.fixedSchedule;
       els.footerSyncMeta.textContent = copy.footerExams;
+      updateHeartbeatChrome();
       return;
     }
     if (isSchedule) {
       els.syncStatus.classList.remove('is-error');
       els.syncText.textContent = copy.termBadge;
       els.footerSyncMeta.textContent = copy.footerSchedule;
+      updateHeartbeatChrome();
       return;
     }
 
@@ -1112,15 +1165,28 @@
       : isFiles
         ? state.filesError
         : state.deadlinesError;
+    const activeCached = isAnn
+      ? state.announcementsCached
+      : isFiles
+        ? state.filesCached
+        : state.deadlinesCached;
+    const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
     const genAt = getActiveGeneratedAt();
 
     if (activeErr) {
       els.syncStatus.classList.add('is-error');
       els.syncText.textContent = copy.feedOffline;
+    } else if (activeCached || isOffline) {
+      els.syncStatus.classList.add('is-error');
+      els.syncText.textContent = genAt
+        ? copy.offlineCachedWithTime(formatRelativeUpdated(genAt))
+        : copy.offlineCached;
     } else if (genAt) {
       els.syncStatus.classList.remove('is-error');
       els.syncText.textContent = formatRelativeUpdated(genAt);
     }
+
+    updateHeartbeatChrome();
 
     if (genAt && !Number.isNaN(Date.parse(genAt))) {
       const stamp = formatAstTimestamp(Date.parse(genAt));
@@ -2765,6 +2831,7 @@
     if (genAt && !els.syncStatus.classList.contains('is-error')) {
       els.syncText.textContent = formatRelativeUpdated(genAt);
     }
+    updateHeartbeatChrome();
   }
 
   /* ------------------------------------------------------------------------
@@ -2782,13 +2849,42 @@
     return Array.from(bySlug.values()).sort((a, b) => (a.accent_index || 0) - (b.accent_index || 0));
   }
 
+  function saveFeedBackup(key, data) {
+    try {
+      localStorage.setItem(key, JSON.stringify(data));
+    } catch {}
+  }
+
+  function loadFeedBackup(key) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function resolveFeedPayload(settledResult, backupKey) {
+    if (settledResult.status === 'fulfilled') {
+      const payload = settledResult.value || {};
+      if (payload.data && !payload.fromCache) {
+        saveFeedBackup(backupKey, payload.data);
+      }
+      return payload;
+    }
+    const backup = loadFeedBackup(backupKey);
+    return backup ? { data: backup, fromCache: true } : null;
+  }
+
   async function fetchJsonFeed(path) {
     const cacheBuster = Math.floor(Date.now() / 60000);
     const resp = await fetch(`${path}?t=${cacheBuster}`, { cache: 'no-store' });
     if (!resp.ok) {
       throw new Error(`Feed returned HTTP ${resp.status}`);
     }
-    return resp.json();
+    const fromCache = resp.headers.get('X-From-Cache') === '1';
+    const data = await resp.json();
+    return { data, fromCache };
   }
 
   async function loadFeed() {
@@ -2797,18 +2893,21 @@
     els.syncStatus.classList.remove('is-error');
     els.syncText.textContent = tr().loadingFeed;
 
-    const [dlRes, annRes, filesRes] = await Promise.allSettled([
+    const [dlRes, annRes, filesRes, hbRes] = await Promise.allSettled([
       fetchJsonFeed('./deadlines.json'),
       fetchJsonFeed('./announcements.json'),
       fetchJsonFeed('./files.json'),
+      fetchJsonFeed(HEARTBEAT_GIST_URL),
     ]);
 
     let dlCourses = [];
     let annCourses = [];
     let filesCourses = [];
 
-    if (dlRes.status === 'fulfilled') {
-      const data = dlRes.value || {};
+    const dlPayload = resolveFeedPayload(dlRes, 'lms_backup_deadlines');
+    if (dlPayload) {
+      const { data = {}, fromCache = false } = dlPayload;
+      state.deadlinesCached = fromCache;
       dlCourses = Array.isArray(data.courses) ? data.courses : [];
       const rawDeadlines = Array.isArray(data.deadlines) ? data.deadlines : [];
       const parsedDeadlines = [];
@@ -2838,8 +2937,10 @@
         (dlRes.reason && dlRes.reason.message) || 'Could not fetch deadlines.json';
     }
 
-    if (annRes.status === 'fulfilled') {
-      const data = annRes.value || {};
+    const annPayload = resolveFeedPayload(annRes, 'lms_backup_announcements');
+    if (annPayload) {
+      const { data = {}, fromCache = false } = annPayload;
+      state.announcementsCached = fromCache;
       annCourses = Array.isArray(data.courses) ? data.courses : [];
       const rawAnns = Array.isArray(data.announcements) ? data.announcements : [];
       const parsedAnns = [];
@@ -2876,8 +2977,10 @@
         (annRes.reason && annRes.reason.message) || 'Could not fetch announcements.json';
     }
 
-    if (filesRes.status === 'fulfilled') {
-      const data = filesRes.value || {};
+    const filesPayload = resolveFeedPayload(filesRes, 'lms_backup_files');
+    if (filesPayload) {
+      const { data = {}, fromCache = false } = filesPayload;
+      state.filesCached = fromCache;
       filesCourses = Array.isArray(data.courses) ? data.courses : [];
       state.fileTrees = Array.isArray(data.course_trees) ? data.course_trees : [];
       state.filesGeneratedAt = data.generated_at || null;
@@ -2886,6 +2989,11 @@
       state.fileTrees = [];
       state.filesError =
         (filesRes.reason && filesRes.reason.message) || 'Could not fetch files.json';
+    }
+
+    const hbPayload = resolveFeedPayload(hbRes, 'lms_backup_heartbeat');
+    if (hbPayload && hbPayload.data && hbPayload.data.last_checked_at) {
+      state.lastCheckedAt = String(hbPayload.data.last_checked_at);
     }
 
     state.courses = mergeCourses(dlCourses, annCourses, filesCourses);
@@ -3161,6 +3269,14 @@
       if (state.activeView !== 'announcements') return;
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(measureTruncatedAnnouncements, 120);
+    });
+
+    window.addEventListener('offline', () => {
+      updateFeedMetaChrome();
+    });
+
+    window.addEventListener('online', () => {
+      loadFeed();
     });
   }
 

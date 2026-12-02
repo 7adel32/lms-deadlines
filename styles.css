@@ -326,6 +326,10 @@ body {
   box-shadow: var(--tray-shadow);
 }
 
+.sync-pill[hidden] {
+  display: none;
+}
+
 .sync-dot {
   width: 7px;
   height: 7px;

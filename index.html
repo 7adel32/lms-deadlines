@@ -43,7 +43,7 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="./styles.css?v=29">
+  <link rel="stylesheet" href="./styles.css?v=32">
 </head>
 <body>
   <div class="chassis">
@@ -55,6 +55,10 @@
             <span class="sync-pill" id="sync-status">
               <span class="sync-dot" aria-hidden="true"></span>
               <span id="sync-text">Loading feed…</span>
+            </span>
+            <span class="sync-pill" id="heartbeat-status" hidden>
+              <span class="sync-dot" aria-hidden="true"></span>
+              <span id="heartbeat-text"></span>
             </span>
           </div>
           <h1 class="site-title">
@@ -461,6 +465,6 @@
     </div>
   </div>
 
-  <script src="./app.js?v=36" defer></script>
+  <script src="./app.js?v=39" defer></script>
 </body>
 </html>

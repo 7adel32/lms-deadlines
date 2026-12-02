@@ -291,7 +291,7 @@
       searchSchedulePlaceholder: 'Filter schedule by course, day, room, or instructor…',
       upcomingHeading: 'Upcoming Deadlines',
       pastHeading: 'Recently Past Due',
-      keptDays: (days) => `Kept ${days} Days`,
+      keptDays: (days) => `Last ${days} Days`,
       announcementsHeading: 'Lecturer Announcements',
       flaggedBannerHeading: 'Quizzes & Exams in Announcements',
       flaggedBannerViewAll: 'View all',
@@ -390,7 +390,7 @@
     },
     ar: {
       titlePrefix: 'المقررات',
-      viewDeadlines: 'مواعيد',
+      viewDeadlines: 'مواعيد تسليم',
       viewAnnouncements: 'إعلانات',
       viewExams: 'اختبارات',
       viewFiles: 'ملفات',
@@ -479,8 +479,8 @@
       searchScheduleLabel: 'تصفية الجدول الأسبوعي حسب المقرر أو اليوم أو القاعة أو الأستاذ',
       searchSchedulePlaceholder: 'ابحث في الجدول حسب المقرر أو اليوم أو القاعة أو الأستاذ…',
       upcomingHeading: 'المواعيد القادمة',
-      pastHeading: 'متأخرة مؤخراً',
-      keptDays: (days) => `محفوظة ${days} أيام`,
+      pastHeading: 'فات موعد تسليمها مؤخراً',
+      keptDays: (days) => `آخر ${days} أيام`,
       announcementsHeading: 'إعلانات المحاضرين',
       flaggedBannerHeading: 'اختبارات مذكورة في الإعلانات',
       flaggedBannerViewAll: 'عرض الكل',
@@ -1283,7 +1283,6 @@
         countdown = copy.countdownLeft(hwTimeStr);
         isHwActive = true;
         isHwCritical = true;
-        hwTag = copy.hwTagLeft;
       } else if (diff < DAY_MS) {
         const h = Math.floor(diff / HOUR_MS);
         const m = Math.floor((diff % HOUR_MS) / MIN_MS);
@@ -1291,7 +1290,6 @@
         hwTimeStr = `${pad2(h)}:${pad2(m)}:${pad2(s)}`;
         countdown = copy.countdownLeft(hwTimeStr);
         isHwActive = true;
-        hwTag = copy.hwTagLeft;
       } else {
         const days = Math.floor(diff / DAY_MS);
         const hours = Math.floor((diff % DAY_MS) / HOUR_MS);

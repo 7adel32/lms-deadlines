@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-01T14:20:29Z",
+  "generated_at": "2026-12-02T21:00:26Z",
   "past_due_retention_days": 5,
   "courses": [
     {
@@ -41,18 +41,6 @@
     }
   ],
   "deadlines": [
-    {
-      "id": "bb3257a2578b",
-      "title": "Project 2",
-      "course_slug": "601-csc",
-      "course_code": "601 CSC",
-      "course_short_name": "أساسيات الذكاء الاصطناعي",
-      "course_full_name": "أساسيات الذكاء الاصطناعي 601 CSC_شعبة(231)نظري",
-      "doctor": "د. عماد الحربي",
-      "due_iso": "2026-11-27T20:59:00Z",
-      "accent_index": 0,
-      "lms_url": "https://lms.ut.edu.sa/ultra/redirect?redirectType=nautilus&courseId=_203638_1&contentId=_2954467_1&parentId=_2868579_1"
-    },
     {
       "id": "5c2477c3ecbb",
       "title": "Quiz 2",

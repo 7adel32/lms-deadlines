@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-02T06:03:26Z",
+  "generated_at": "2026-12-05T15:32:35Z",
   "courses": [
     {
       "slug": "601-csc",
@@ -40,6 +40,21 @@
     }
   ],
   "announcements": [
+    {
+      "id": "0eb913162fb6",
+      "title": "Please find below the schedule for your course project presentations.",
+      "body": "Hello all,\n\nPlease find below the schedule for your course project presentations.\n\nGroup\n\nPresentation Time\n\nStudent IDs\n\nGroup 2\n\n4:00–4:10 PM\n\n481009430, 481009446\n\nGroup 4\n\n4:10–4:20 PM\n\n481009429\n\nGroup 9\n\n4:20–4:30 PM\n\n481000670\n\nGroup 3\n\n4:30–4:40 PM\n\n481009445\n\nGroup 1\n\n4:40–4:50 PM\n\n481000178, 481000823, 481000869\n\nGroup 8\n\n4:50–5:00 PM\n\n481000792\n\nGroup 5\n\n5:00–5:10 PM\n\n481000304\n\nGroup 7\n\n5:10–5:20 PM\n\n461000476\n\nYou are not required to attend from the beginning of the lecture. You only need to attend a few minutes before your scheduled presentation time.\n\nPlease ensure that you are fully prepared and ready to present at your allocated time.\n\nBest regards,\n\nDr Emad Alharbi",
+      "course_slug": "601-csc",
+      "course_code": "601 CSC",
+      "course_short_name": "أساسيات الذكاء الاصطناعي",
+      "course_full_name": "أساسيات الذكاء الاصطناعي 601 CSC_شعبة(231)نظري",
+      "doctor": "د. عماد الحربي",
+      "posted_iso": "2026-12-05T15:27:51Z",
+      "accent_index": 0,
+      "kind": "course_message",
+      "links": [],
+      "attachments": []
+    },
     {
       "id": "7f34c91dba52",
       "title": "الرجاء تعبئة الاستبيان الخاص بالمقرر",

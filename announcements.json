@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-05T15:32:35Z",
+  "generated_at": "2026-12-06T06:13:07Z",
   "courses": [
     {
       "slug": "601-csc",
@@ -40,6 +40,21 @@
     }
   ],
   "announcements": [
+    {
+      "id": "006213408196",
+      "title": "Please note a correction to the previously circulated Master's Program final examination schedule.",
+      "body": "Please note a correction to the previously circulated Master's Program final examination schedule.\n\nThe examination time for all courses has been revised to 4:30 PM – 6:30 PM (16:30–18:30).",
+      "course_slug": "605-csc",
+      "course_code": "605 CSC",
+      "course_short_name": "البرمجة المتقدمة وإطارات برمجة",
+      "course_full_name": "البرمجة المتقدمة وإطارات برمجة 605 CSC_شعبة(228)نظري",
+      "doctor": "د. أحمد مباركي",
+      "posted_iso": "2026-12-06T06:02:34Z",
+      "accent_index": 2,
+      "kind": "course_message",
+      "links": [],
+      "attachments": []
+    },
     {
       "id": "0eb913162fb6",
       "title": "Please find below the schedule for your course project presentations.",

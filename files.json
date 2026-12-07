@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-07T06:16:36Z",
+  "generated_at": "2026-12-07T06:41:00Z",
   "courses": [
     {
       "slug": "601-csc",
@@ -199,9 +199,101 @@
       "course_full_name": "الرياضيات الحاسوبية 602 CSC_شعبة(227)نظري",
       "doctor": "د. محمد زيشان عالم",
       "accent_index": 1,
-      "file_count": 0,
-      "folder_count": 0,
-      "items": []
+      "file_count": 10,
+      "folder_count": 3,
+      "items": [
+        {
+          "type": "folder",
+          "name": "New Assignment 11/24/26",
+          "file_count": 1,
+          "children": [
+            {
+              "type": "file",
+              "name": "Assignemtn # 2.pdf",
+              "url": "https://lms.ut.edu.sa/bbcswebdav/pid-5737941-dt-asiobject-rid-57425620_1/xid-57425620_1",
+              "mime": "application/pdf",
+              "modified_iso": "2026-11-25T07:07:51Z"
+            }
+          ]
+        },
+        {
+          "type": "folder",
+          "name": "New Assignment 9/26/26",
+          "file_count": 1,
+          "children": [
+            {
+              "type": "file",
+              "name": "Assignment # 1.pdf",
+              "url": "https://lms.ut.edu.sa/bbcswebdav/pid-5629671-dt-asiobject-rid-54684915_1/xid-54684915_1",
+              "mime": "application/pdf",
+              "modified_iso": "2026-11-24T07:39:46Z"
+            }
+          ]
+        },
+        {
+          "type": "folder",
+          "name": "Lecture",
+          "file_count": 1,
+          "children": [
+            {
+              "type": "file",
+              "name": "Lecture_2_Linear_Algebra.pdf",
+              "url": "https://lms.ut.edu.sa/learn/api/public/v1/courses/_203640_1/contents/_2920189_1/attachments/_5087407_1/download",
+              "mime": "application/pdf",
+              "modified_iso": "2026-09-06T07:44:41Z"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "Lecture # 4.pdf",
+          "url": "https://lms.ut.edu.sa/learn/api/public/v1/courses/_203640_1/contents/_2968266_1/attachments/_5294011_1/download",
+          "mime": "application/pdf",
+          "modified_iso": "2026-11-24T07:39:46Z"
+        },
+        {
+          "type": "file",
+          "name": "Revision –Mid-term.pptx",
+          "url": "https://lms.ut.edu.sa/learn/api/public/v1/courses/_203640_1/contents/_2952889_1/attachments/_5202646_1/download",
+          "mime": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+          "modified_iso": "2026-11-24T07:39:46Z"
+        },
+        {
+          "type": "file",
+          "name": "Lecture # 5.pdf",
+          "url": "https://lms.ut.edu.sa/learn/api/public/v1/courses/_203640_1/contents/_2975775_1/attachments/_5360326_1/download",
+          "mime": "application/pdf",
+          "modified_iso": "2026-11-24T07:39:46Z"
+        },
+        {
+          "type": "file",
+          "name": "lecture 2 solution(1).docx",
+          "url": "https://lms.ut.edu.sa/learn/api/public/v1/courses/_203640_1/contents/_2938051_1/attachments/_5140004_1/download",
+          "mime": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          "modified_iso": "2026-11-24T07:39:46Z"
+        },
+        {
+          "type": "file",
+          "name": "lecture 2 solution.docx",
+          "url": "https://lms.ut.edu.sa/learn/api/public/v1/courses/_203640_1/contents/_2923003_1/attachments/_5093486_1/download",
+          "mime": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          "modified_iso": "2026-11-24T07:39:46Z"
+        },
+        {
+          "type": "file",
+          "name": "Lecture3.docx",
+          "url": "https://lms.ut.edu.sa/learn/api/public/v1/courses/_203640_1/contents/_2951551_1/attachments/_5196187_1/download",
+          "mime": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          "modified_iso": "2026-11-24T07:39:46Z"
+        },
+        {
+          "type": "file",
+          "name": "Lecture_3_Analytic_Geometry.pdf",
+          "url": "https://lms.ut.edu.sa/learn/api/public/v1/courses/_203640_1/contents/_2938037_1/attachments/_5139955_1/download",
+          "mime": "application/pdf",
+          "modified_iso": "2026-11-24T07:39:46Z"
+        }
+      ]
     },
     {
       "course_slug": "605-csc",
@@ -327,7 +419,7 @@
       "course_full_name": "طرق بحث 608 CSC_شعبة(229)نظري",
       "doctor": "د. محمد الوكيل",
       "accent_index": 3,
-      "file_count": 7,
+      "file_count": 13,
       "folder_count": 2,
       "items": [
         {
@@ -347,7 +439,7 @@
         {
           "type": "folder",
           "name": "SLIDES AND COURSE CONTENTS",
-          "file_count": 6,
+          "file_count": 12,
           "children": [
             {
               "type": "file",
@@ -369,6 +461,48 @@
               "url": "https://lms.ut.edu.sa/learn/api/public/v1/courses/_203650_1/contents/_2884875_1/attachments/_5065752_1/download",
               "mime": "application/pdf",
               "modified_iso": "2026-08-19T16:08:13Z"
+            },
+            {
+              "type": "file",
+              "name": "CSC608_Lecture5_University_of_Tabuk.pdf",
+              "url": "https://lms.ut.edu.sa/learn/api/public/v1/courses/_203650_1/contents/_2884876_1/attachments/_5065753_1/download",
+              "mime": "application/pdf",
+              "modified_iso": "2026-08-19T16:08:15Z"
+            },
+            {
+              "type": "file",
+              "name": "CSC608_Lecture6_University_of_Tabuk.pdf",
+              "url": "https://lms.ut.edu.sa/learn/api/public/v1/courses/_203650_1/contents/_2884878_1/attachments/_5065755_1/download",
+              "mime": "application/pdf",
+              "modified_iso": "2026-08-19T16:08:18Z"
+            },
+            {
+              "type": "file",
+              "name": "CSC608_Lecture7_University_of_Tabuk.pdf",
+              "url": "https://lms.ut.edu.sa/learn/api/public/v1/courses/_203650_1/contents/_2884879_1/attachments/_5065756_1/download",
+              "mime": "application/pdf",
+              "modified_iso": "2026-08-19T16:08:25Z"
+            },
+            {
+              "type": "file",
+              "name": "CSC608_Lecture8_University_of_Tabuk.pdf",
+              "url": "https://lms.ut.edu.sa/learn/api/public/v1/courses/_203650_1/contents/_2884880_1/attachments/_5065757_1/download",
+              "mime": "application/pdf",
+              "modified_iso": "2026-08-19T16:08:28Z"
+            },
+            {
+              "type": "file",
+              "name": "Lecture_9_Research_Methods_CSC608.pdf",
+              "url": "https://lms.ut.edu.sa/learn/api/public/v1/courses/_203650_1/contents/_2884882_1/attachments/_5065759_1/download",
+              "mime": "application/pdf",
+              "modified_iso": "2026-08-19T16:08:30Z"
+            },
+            {
+              "type": "file",
+              "name": "CSC608_Lecture10_University_of_Tabuk.pdf",
+              "url": "https://lms.ut.edu.sa/learn/api/public/v1/courses/_203650_1/contents/_2884883_1/attachments/_5065760_1/download",
+              "mime": "application/pdf",
+              "modified_iso": "2026-08-19T16:08:36Z"
             },
             {
               "type": "file",

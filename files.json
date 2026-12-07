@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-07T12:52:15Z",
+  "generated_at": "2026-12-07T14:06:56Z",
   "courses": [
     {
       "slug": "601-csc",
@@ -47,7 +47,7 @@
       "course_full_name": "أساسيات الذكاء الاصطناعي 601 CSC_شعبة(231)نظري",
       "doctor": "د. عماد الحربي",
       "accent_index": 0,
-      "file_count": 16,
+      "file_count": 13,
       "folder_count": 4,
       "items": [
         {
@@ -123,12 +123,12 @@
         {
           "type": "folder",
           "name": "Lecture examples",
-          "file_count": 7,
+          "file_count": 4,
           "children": [
             {
               "type": "folder",
               "name": "Example1",
-              "file_count": 2,
+              "file_count": 1,
               "children": [
                 {
                   "type": "file",
@@ -136,13 +136,6 @@
                   "url": "https://lms.ut.edu.sa/learn/api/public/v1/courses/_203638_1/contents/_2921054_1/attachments/_5088865_1/download",
                   "mime": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                   "modified_iso": "2026-09-14T05:33:56Z"
-                },
-                {
-                  "type": "file",
-                  "name": "MLModel.py",
-                  "url": "https://lms.ut.edu.sa/learn/api/public/v1/courses/_203638_1/contents/_2921055_1/attachments/_5088866_1/download",
-                  "mime": "application/octet-stream",
-                  "modified_iso": "2026-09-14T05:34:00Z"
                 }
               ]
             },
@@ -173,20 +166,6 @@
               "url": "https://lms.ut.edu.sa/learn/api/public/v1/courses/_203638_1/contents/_2936917_1/attachments/_5136034_1/download",
               "mime": "application/octet-stream",
               "modified_iso": "2026-09-20T19:51:38Z"
-            },
-            {
-              "type": "file",
-              "name": "NeuralNetwork.py",
-              "url": "https://lms.ut.edu.sa/learn/api/public/v1/courses/_203638_1/contents/_2947378_1/attachments/_5175173_1/download",
-              "mime": "application/octet-stream",
-              "modified_iso": "2026-10-05T07:07:18Z"
-            },
-            {
-              "type": "file",
-              "name": "neuron_trainer.py",
-              "url": "https://lms.ut.edu.sa/learn/api/public/v1/courses/_203638_1/contents/_2947380_1/attachments/_5175176_1/download",
-              "mime": "application/octet-stream",
-              "modified_iso": "2026-10-05T07:07:51Z"
             }
           ]
         }

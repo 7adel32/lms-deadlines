@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-07T07:52:56Z",
+  "generated_at": "2026-12-07T12:07:25Z",
   "courses": [
     {
       "slug": "601-csc",
@@ -47,8 +47,8 @@
       "course_full_name": "أساسيات الذكاء الاصطناعي 601 CSC_شعبة(231)نظري",
       "doctor": "د. عماد الحربي",
       "accent_index": 0,
-      "file_count": 16,
-      "folder_count": 4,
+      "file_count": 10,
+      "folder_count": 3,
       "items": [
         {
           "type": "folder",
@@ -123,12 +123,12 @@
         {
           "type": "folder",
           "name": "Lecture examples",
-          "file_count": 7,
+          "file_count": 1,
           "children": [
             {
               "type": "folder",
               "name": "Example1",
-              "file_count": 2,
+              "file_count": 1,
               "children": [
                 {
                   "type": "file",
@@ -136,57 +136,8 @@
                   "url": "https://lms.ut.edu.sa/learn/api/public/v1/courses/_203638_1/contents/_2921054_1/attachments/_5088865_1/download",
                   "mime": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                   "modified_iso": "2026-09-14T05:33:56Z"
-                },
-                {
-                  "type": "file",
-                  "name": "MLModel.py",
-                  "url": "https://lms.ut.edu.sa/learn/api/public/v1/courses/_203638_1/contents/_2921055_1/attachments/_5088866_1/download",
-                  "mime": "application/octet-stream",
-                  "modified_iso": "2026-09-14T05:34:00Z"
                 }
               ]
-            },
-            {
-              "type": "folder",
-              "name": "Example2",
-              "file_count": 2,
-              "children": [
-                {
-                  "type": "file",
-                  "name": "MLModel_OverSampler_UnderSampler.py",
-                  "url": "https://lms.ut.edu.sa/learn/api/public/v1/courses/_203638_1/contents/_2930636_1/attachments/_5113060_1/download",
-                  "mime": "application/octet-stream",
-                  "modified_iso": "2026-09-14T05:35:06Z"
-                },
-                {
-                  "type": "file",
-                  "name": "Student_Grades_Dummy_Pass.xlsx",
-                  "url": "https://lms.ut.edu.sa/learn/api/public/v1/courses/_203638_1/contents/_2930639_1/attachments/_5113061_1/download",
-                  "mime": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                  "modified_iso": "2026-09-14T05:35:07Z"
-                }
-              ]
-            },
-            {
-              "type": "file",
-              "name": "KMeans.py",
-              "url": "https://lms.ut.edu.sa/learn/api/public/v1/courses/_203638_1/contents/_2936917_1/attachments/_5136034_1/download",
-              "mime": "application/octet-stream",
-              "modified_iso": "2026-09-20T19:51:38Z"
-            },
-            {
-              "type": "file",
-              "name": "NeuralNetwork.py",
-              "url": "https://lms.ut.edu.sa/learn/api/public/v1/courses/_203638_1/contents/_2947378_1/attachments/_5175173_1/download",
-              "mime": "application/octet-stream",
-              "modified_iso": "2026-10-05T07:07:18Z"
-            },
-            {
-              "type": "file",
-              "name": "neuron_trainer.py",
-              "url": "https://lms.ut.edu.sa/learn/api/public/v1/courses/_203638_1/contents/_2947380_1/attachments/_5175176_1/download",
-              "mime": "application/octet-stream",
-              "modified_iso": "2026-10-05T07:07:51Z"
             }
           ]
         }

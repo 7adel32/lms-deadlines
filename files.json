@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-08T06:05:00Z",
+  "generated_at": "2026-12-08T07:52:07Z",
   "courses": [
     {
       "slug": "601-csc",
@@ -207,7 +207,7 @@
       "course_full_name": "الرياضيات الحاسوبية 602 CSC_شعبة(227)نظري",
       "doctor": "د. محمد زيشان عالم",
       "accent_index": 1,
-      "file_count": 11,
+      "file_count": 9,
       "folder_count": 3,
       "items": [
         {
@@ -268,13 +268,6 @@
         },
         {
           "type": "file",
-          "name": "Revision –Mid-term.pptx",
-          "url": "https://lms.ut.edu.sa/learn/api/public/v1/courses/_203640_1/contents/_2952889_1/attachments/_5202646_1/download",
-          "mime": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-          "modified_iso": "2026-12-07T07:26:32Z"
-        },
-        {
-          "type": "file",
           "name": "Lecture # 5.pdf",
           "url": "https://lms.ut.edu.sa/learn/api/public/v1/courses/_203640_1/contents/_2975775_1/attachments/_5360326_1/download",
           "mime": "application/pdf",
@@ -284,13 +277,6 @@
           "type": "file",
           "name": "lecture 2 solution(1).docx",
           "url": "https://lms.ut.edu.sa/learn/api/public/v1/courses/_203640_1/contents/_2938051_1/attachments/_5140004_1/download",
-          "mime": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-          "modified_iso": "2026-12-07T07:26:32Z"
-        },
-        {
-          "type": "file",
-          "name": "lecture 2 solution.docx",
-          "url": "https://lms.ut.edu.sa/learn/api/public/v1/courses/_203640_1/contents/_2923003_1/attachments/_5093486_1/download",
           "mime": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
           "modified_iso": "2026-12-07T07:26:32Z"
         },

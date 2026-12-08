@@ -2477,6 +2477,261 @@ html[dir="rtl"] .ann-modal-top-right {
   }
 }
 
+/* Post-Final-Exams Notice Banner */
+.post-exams-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  padding: 14px 16px;
+  background: var(--tray-bg);
+  border: 1px solid rgba(16, 185, 129, 0.34);
+  border-radius: var(--radius-tray);
+  box-shadow: var(--tray-shadow);
+}
+
+.post-exams-banner-body {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1 1 260px;
+}
+
+.post-exams-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.post-exams-heading {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  text-shadow: var(--key-text-shadow);
+}
+
+.post-exams-desc {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+  line-height: 1.45;
+}
+
+.post-exams-action {
+  --sq: 13px;
+  padding: 6px 13px;
+  font-size: 0.78rem;
+  border-radius: 10px;
+  color: var(--c0);
+  flex-shrink: 0;
+}
+
+/* Course Grades View: Term GPA Status Banner */
+.gpa-status-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 16px;
+  margin-bottom: 14px;
+  background: var(--tray-bg);
+  border: 1px solid var(--tray-border);
+  border-radius: var(--radius-tray);
+  box-shadow: var(--tray-shadow);
+}
+
+.gpa-status-banner.is-calculated {
+  border-color: rgba(16, 185, 129, 0.42);
+}
+
+.gpa-status-led {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--led-past);
+  opacity: 0.75;
+}
+
+.gpa-status-banner.is-calculated .gpa-status-led {
+  background: var(--led-live);
+  opacity: 1;
+  box-shadow: 0 0 8px rgba(16, 185, 129, 0.72);
+}
+
+.gpa-status-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.gpa-status-title {
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.gpa-status-desc {
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+}
+
+.gpa-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  background: var(--lcd-bg);
+  color: var(--ink-muted);
+  border: 1px solid var(--lcd-border);
+}
+
+.gpa-status-banner.is-calculated .gpa-status-pill {
+  background: rgba(16, 185, 129, 0.14);
+  color: #059669;
+  border-color: rgba(16, 185, 129, 0.34);
+}
+
+html[data-theme="dark"] .gpa-status-banner.is-calculated .gpa-status-pill {
+  color: #34d399;
+}
+
+/* Course Grades View: Per-Course Card & Marked Items */
+.final-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  white-space: nowrap;
+  background: var(--lcd-bg);
+  color: var(--ink-muted);
+  border: 1px solid var(--lcd-border);
+}
+
+.final-status-pill .final-status-led {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--led-past);
+  opacity: 0.75;
+}
+
+.final-status-pill.is-released {
+  background: rgba(16, 185, 129, 0.14);
+  color: #059669;
+  border-color: rgba(16, 185, 129, 0.36);
+}
+
+.final-status-pill.is-released .final-status-led {
+  background: var(--led-live);
+  opacity: 1;
+  box-shadow: 0 0 7px rgba(16, 185, 129, 0.75);
+}
+
+html[data-theme="dark"] .final-status-pill.is-released {
+  color: #34d399;
+}
+
+.grades-list-well {
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--tray-bg);
+  box-shadow: var(--tray-shadow);
+  border: 1px solid var(--tray-border);
+}
+
+.grades-item-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.grade-item-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: var(--key-face);
+  border: 1px solid var(--divider);
+}
+
+.grade-item-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.grade-item-led {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--led-live);
+  box-shadow: 0 0 6px rgba(16, 185, 129, 0.65);
+}
+
+.grade-item-title {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ink);
+  word-break: break-word;
+}
+
+.grade-marked-pill {
+  flex-shrink: 0;
+  font-size: 0.71rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.12);
+  color: #059669;
+  border: 1px solid rgba(16, 185, 129, 0.28);
+}
+
+html[data-theme="dark"] .grade-marked-pill {
+  color: #34d399;
+}
+
+.grade-empty-note,
+.grade-final-note {
+  margin: 0;
+  padding: 6px 4px;
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+}
+
+.grade-final-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #059669;
+  font-weight: 600;
+}
+
+html[data-theme="dark"] .grade-final-note {
+  color: #34d399;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -4,6 +4,7 @@
   const AST_TIMEZONE = 'Asia/Riyadh';
   const DAY_MS = 24 * 60 * 60 * 1000;
   const HOUR_MS = 60 * 60 * 1000;
+  const AST_OFFSET_MS = 3 * HOUR_MS;
   const MIN_MS = 60 * 1000;
   const PAST_DUE_WINDOW_MS = 5 * DAY_MS;
   const WEEK_MS = 7 * DAY_MS;
@@ -23,8 +24,10 @@
       course_slug: '605-csc',
       course_code: '605 CSC',
       course_short_name: 'البرمجة المتقدمة وإطارات برمجة',
+      course_short_name_en: 'Advanced AI Programming and Frameworks',
       course_full_name: 'البرمجة المتقدمة وإطارات برمجة 605 CSC',
       doctor: 'د. أحمد مباركي',
+      doctor_en: 'Dr. Ahmed Ali Humod Mubaraki',
       due_iso: '2026-12-20T16:30:00+03:00',
       end_iso: '2026-12-20T18:30:00+03:00',
       hijri_date: '1448-07-11',
@@ -39,8 +42,10 @@
       course_slug: '601-csc',
       course_code: '601 CSC',
       course_short_name: 'أساسيات الذكاء الاصطناعي',
+      course_short_name_en: 'Fundamentals of Artificial Intelligence',
       course_full_name: 'أساسيات الذكاء الاصطناعي 601 CSC',
       doctor: 'د. عماد الحربي',
+      doctor_en: 'Dr. Emad Muteb R Alharbi',
       due_iso: '2026-12-23T16:30:00+03:00',
       end_iso: '2026-12-23T18:30:00+03:00',
       hijri_date: '1448-07-14',
@@ -55,8 +60,10 @@
       course_slug: '602-csc',
       course_code: '602 CSC',
       course_short_name: 'الرياضيات الحاسوبية',
+      course_short_name_en: 'Computational Mathematics',
       course_full_name: 'الرياضيات الحاسوبية 602 CSC',
       doctor: 'د. محمد زيشان عالم',
+      doctor_en: 'Dr. Muhammad Zeshan Alam',
       due_iso: '2026-12-27T16:30:00+03:00',
       end_iso: '2026-12-27T18:30:00+03:00',
       hijri_date: '1448-07-18',
@@ -71,6 +78,11 @@
     endMs: Date.parse(item.end_iso),
   }));
 
+  const LAST_FINAL_EXAM_END_MS = STATIC_FINAL_EXAMS.reduce(
+    (max, item) => (Number.isFinite(item.endMs) && item.endMs > max ? item.endMs : max),
+    0
+  );
+
   // Static weekly class schedule (Term 1 1448/1449, Sunday–Wednesday 5:00–7:30 PM AST)
   const STATIC_WEEKLY_SCHEDULE = [
     {
@@ -78,8 +90,10 @@
       course_slug: '601-csc',
       course_code: '601 CSC',
       course_short_name: 'أساسيات الذكاء الاصطناعي',
+      course_short_name_en: 'Fundamentals of Artificial Intelligence',
       course_full_name: 'أساسيات الذكاء الاصطناعي 601 CSC',
       doctor: 'د. عماد الحربي',
+      doctor_en: 'Dr. Emad Muteb R Alharbi',
       section: '231',
       credits: 3,
       day_of_week: 0, // Sunday
@@ -97,8 +111,10 @@
       course_slug: '602-csc',
       course_code: '602 CSC',
       course_short_name: 'الرياضيات الحاسوبية',
+      course_short_name_en: 'Computational Mathematics',
       course_full_name: 'الرياضيات الحاسوبية 602 CSC',
       doctor: 'د. محمد زيشان عالم',
+      doctor_en: 'Dr. Muhammad Zeshan Alam',
       section: '227',
       credits: 3,
       day_of_week: 1, // Monday
@@ -116,8 +132,10 @@
       course_slug: '605-csc',
       course_code: '605 CSC',
       course_short_name: 'البرمجة المتقدمة وإطارات برمجة',
+      course_short_name_en: 'Advanced AI Programming and Frameworks',
       course_full_name: 'البرمجة المتقدمة وإطارات برمجة 605 CSC',
       doctor: 'د. أحمد مباركي',
+      doctor_en: 'Dr. Ahmed Ali Humod Mubaraki',
       section: '228',
       credits: 3,
       day_of_week: 2, // Tuesday
@@ -134,25 +152,32 @@
 
   const state = {
     lang: 'en', // 'en' | 'ar'
-    activeView: 'deadlines', // 'deadlines' | 'announcements' | 'final-exams' | 'files' | 'schedule'
+    activeView: 'deadlines', // 'deadlines' | 'announcements' | 'final-exams' | 'files' | 'schedule' | 'grades'
     viewMenuOpen: false,
     courses: [],
+    courseMetaBySlug: new Map(),
     deadlines: [],
     announcements: [],
     fileTrees: [],
+    gradeEvaluations: [],
+    termGpaCalculated: false,
     finalExams: STATIC_FINAL_EXAMS,
     weeklySchedule: STATIC_WEEKLY_SCHEDULE,
     deadlinesGeneratedAt: null,
     announcementsGeneratedAt: null,
     filesGeneratedAt: null,
+    gradesGeneratedAt: null,
+    gradesEdugateUpdatedAt: null,
     lastCheckedAt: null,
     deadlinesRetentionDays: 5,
     deadlinesError: null,
     announcementsError: null,
     filesError: null,
+    gradesError: null,
     deadlinesCached: false,
     announcementsCached: false,
     filesCached: false,
+    gradesCached: false,
     selectedCourse: null, // null = All Courses
     showPastDue: true,
     flaggedOnly: false,
@@ -206,11 +231,13 @@
       viewExams: 'Final Exams',
       viewFiles: 'Files',
       viewSchedule: 'Schedule',
+      viewGrades: 'Grades',
       pageTitleDeadlines: 'Course Deadlines — LMS Board',
       pageTitleAnnouncements: 'Course Announcements — LMS Board',
       pageTitleExams: 'Course Final Exams — LMS Board',
       pageTitleFiles: 'Course Files — LMS Board',
       pageTitleSchedule: 'Weekly Schedule — LMS Board',
+      pageTitleGrades: 'Course Grades — LMS Board',
       pastDueBtn: (days) => `Past Due (${days}d)`,
       pastDueTitle: (days) => `Toggle past-due items kept for ${days} days`,
       flaggedBtn: 'Quiz / Exam',
@@ -279,6 +306,12 @@
       statTodaySub: 'sessions',
       statCredits: 'CREDITS',
       statCreditsSub: 'hours',
+      statGradesFinal: 'FINAL OUT',
+      statGradesFinalSub: 'courses',
+      statGradesMarked: 'MARKED',
+      statGradesMarkedSub: 'items',
+      statGradesCourses: 'COURSES',
+      statGradesCoursesSub: 'tracked',
       searchDeadlinesLabel: 'Filter deadlines by title, course, or instructor',
       searchDeadlinesPlaceholder: 'Filter by task, course code, or instructor…',
       searchAnnsLabel: 'Search announcements by title, body, course, or lecturer',
@@ -289,6 +322,8 @@
       searchFilesPlaceholder: 'Filter files by name, folder, course, or instructor…',
       searchScheduleLabel: 'Filter weekly schedule by course, day, room, or instructor',
       searchSchedulePlaceholder: 'Filter schedule by course, day, room, or instructor…',
+      searchGradesLabel: 'Filter grades by assessment title, course, or instructor',
+      searchGradesPlaceholder: 'Filter grades by item, course, or instructor…',
       upcomingHeading: 'Upcoming Deadlines',
       pastHeading: 'Recently Past Due',
       keptDays: (days) => `Last ${days} Days`,
@@ -298,12 +333,28 @@
       examsHeading: 'Final Exams',
       filesHeading: 'Course Files',
       scheduleHeading: 'Weekly Class Schedule',
+      gradesHeading: 'Course Grades',
       itemCount: (n) => `${n} item${n === 1 ? '' : 's'}`,
       postCount: (n) => `${n} post${n === 1 ? '' : 's'}`,
       examCount: (n) => `${n} exam${n === 1 ? '' : 's'}`,
       fileCount: (n) => `${n} file${n === 1 ? '' : 's'}`,
       folderCount: (n) => `${n} folder${n === 1 ? '' : 's'}`,
       classCount: (n) => `${n} class${n === 1 ? '' : 'es'}`,
+      markedCount: (n) => `${n} marked`,
+      finalGradeOut: 'Final Grade Out',
+      finalGradePending: 'Final Pending',
+      markedPill: 'Marked',
+      noMarkedItemsYet: 'No marked items posted yet.',
+      finalReleasedNote: 'Final grade has been released on EduGate.',
+      edugateSource: 'EduGate',
+      postExamsHeading: 'Final exams are complete',
+      postExamsDesc: 'You can find out if the final grades have come out on the Grades page.',
+      postExamsAction: 'Open Grades',
+      gpaTitle: 'Term GPA',
+      gpaCalculatedPill: 'Calculated',
+      gpaPendingPill: 'Not Yet Calculated',
+      gpaCalculatedDesc: 'This term’s GPA has been calculated on EduGate.',
+      gpaPendingDesc: 'All course final grades are out, but this term’s GPA has not been calculated yet.',
       urgencyUrgent: 'Due < 24h',
       urgencySoon: 'Due Soon',
       urgencyNormal: 'Scheduled',
@@ -358,6 +409,7 @@
       errDeadlinesTitle: 'Could not load deadlines feed',
       errAnnsTitle: 'Could not load announcements feed',
       errFilesTitle: 'Could not load course files',
+      errGradesTitle: 'Could not load grades status',
       emptyDeadlinesTitle: 'No matching deadlines',
       emptyDeadlinesHiddenPast: (n) =>
         `No upcoming deadlines match right now, and ${n} recently past-due item${n === 1 ? ' is' : 's are'} hidden.`,
@@ -377,8 +429,13 @@
       emptyScheduleTitle: 'No matching classes',
       emptyScheduleFiltered: 'No scheduled classes match the selected course or search filter.',
       emptyScheduleDefault: 'No weekly classes are configured.',
+      emptyGradesTitle: 'No matching courses',
+      emptyGradesFiltered: 'No courses or marked items match the selected filter.',
+      emptyGradesDefault: 'No grade status data is currently synced.',
       footerExams: 'Official final exam schedule · 16:30 – 18:30',
       footerSchedule: 'Weekly class timetable · Sun–Wed · 5:00 PM – 7:30 PM',
+      footerGradesWithDate: (stamp) => `Last change: ${stamp} · Marked status & EduGate release indicators only`,
+      footerGradesDefault: 'Marked status & EduGate final-grade release indicators only',
       footerAnnsWithDate: (stamp) => `Last change: ${stamp} · Current-term course announcements`,
       footerFilesWithDate: (stamp) =>
         `Last change: ${stamp} · Direct Blackboard links (requires LMS sign-in)`,
@@ -395,11 +452,13 @@
       viewExams: 'اختبارات',
       viewFiles: 'ملفات',
       viewSchedule: 'جدول',
+      viewGrades: 'درجات',
       pageTitleDeadlines: 'مواعيد المقررات',
       pageTitleAnnouncements: 'إعلانات المقررات',
       pageTitleExams: 'اختبارات المقررات النهائية',
       pageTitleFiles: 'ملفات المقررات',
       pageTitleSchedule: 'جدول المقررات الأسبوعي',
+      pageTitleGrades: 'درجات المقررات',
       pastDueBtn: (days) => `متأخرة (${days} أيام)`,
       pastDueTitle: (days) => `إظهار أو إخفاء المواعيد المتأخرة المحفوظة لمدة ${days} أيام`,
       flaggedBtn: 'اختبار / كويز',
@@ -468,6 +527,12 @@
       statTodaySub: 'حصص',
       statCredits: 'الساعات',
       statCreditsSub: 'معتمدة',
+      statGradesFinal: 'النهائية الصادرة',
+      statGradesFinalSub: 'مقررات',
+      statGradesMarked: 'تم رصدها',
+      statGradesMarkedSub: 'تقييمات',
+      statGradesCourses: 'المقررات',
+      statGradesCoursesSub: 'متابع',
       searchDeadlinesLabel: 'تصفية المواعيد حسب العنوان أو المقرر أو الأستاذ',
       searchDeadlinesPlaceholder: 'ابحث بعنوان المهمة أو رمز المقرر أو الأستاذ…',
       searchAnnsLabel: 'البحث في الإعلانات حسب العنوان أو النص أو المقرر أو المحاضر',
@@ -478,6 +543,8 @@
       searchFilesPlaceholder: 'ابحث في الملفات بالاسم أو المجلد أو المقرر أو الأستاذ…',
       searchScheduleLabel: 'تصفية الجدول الأسبوعي حسب المقرر أو اليوم أو القاعة أو الأستاذ',
       searchSchedulePlaceholder: 'ابحث في الجدول حسب المقرر أو اليوم أو القاعة أو الأستاذ…',
+      searchGradesLabel: 'تصفية الدرجات حسب اسم التقييم أو المقرر أو الأستاذ',
+      searchGradesPlaceholder: 'ابحث في الدرجات حسب التقييم أو المقرر أو الأستاذ…',
       upcomingHeading: 'المواعيد القادمة',
       pastHeading: 'فات موعد تسليمها مؤخراً',
       keptDays: (days) => `آخر ${days} أيام`,
@@ -487,12 +554,28 @@
       examsHeading: 'الاختبارات النهائية',
       filesHeading: 'ملفات المقررات',
       scheduleHeading: 'الجدول الدراسي الأسبوعي',
+      gradesHeading: 'درجات المقررات',
       itemCount: (n) => arUnit(n, 'عنصر واحد', 'عنصران', 'عناصر', 'عنصراً', 'عنصر'),
       postCount: (n) => arUnit(n, 'إعلان واحد', 'إعلانان', 'إعلانات', 'إعلاناً', 'إعلان'),
       examCount: (n) => arUnit(n, 'اختبار واحد', 'اختباران', 'اختبارات', 'اختباراً', 'اختبار'),
       fileCount: (n) => arUnit(n, 'ملف واحد', 'ملفان', 'ملفات', 'ملفاً', 'ملف'),
       folderCount: (n) => arUnit(n, 'مجلد واحد', 'مجلدان', 'مجلدات', 'مجلداً', 'مجلد'),
       classCount: (n) => arUnit(n, 'محاضرة واحدة', 'محاضرتان', 'محاضرات', 'محاضرة', 'محاضرة'),
+      markedCount: (n) => `${n} مرصود`,
+      finalGradeOut: 'النتيجة النهائية صادرة',
+      finalGradePending: 'النهائية قيد الانتظار',
+      markedPill: 'تم الرصد',
+      noMarkedItemsYet: 'لم يتم رصد تقييمات بعد.',
+      finalReleasedNote: 'صدرت النتيجة النهائية للمقرر على البوابة الأكاديمية.',
+      edugateSource: 'البوابة الأكاديمية',
+      postExamsHeading: 'انتهت الاختبارات النهائية',
+      postExamsDesc: 'يمكنك معرفة ما إذا صدرت النتائج النهائية من صفحة الدرجات.',
+      postExamsAction: 'عرض الدرجات',
+      gpaTitle: 'المعدل الفصلي',
+      gpaCalculatedPill: 'تم الاحتساب',
+      gpaPendingPill: 'لم يُحتسب بعد',
+      gpaCalculatedDesc: 'تم احتساب معدل هذا الفصل في البوابة الأكاديمية.',
+      gpaPendingDesc: 'صدرت نتائج جميع المقررات، ولم يُحتسب المعدل الفصلي بعد.',
       urgencyUrgent: 'أقل من 24 ساعة',
       urgencySoon: 'قريباً',
       urgencyNormal: 'مجدول',
@@ -547,6 +630,7 @@
       errDeadlinesTitle: 'تعذّر تحميل بيانات المواعيد',
       errAnnsTitle: 'تعذّر تحميل بيانات الإعلانات',
       errFilesTitle: 'تعذّر تحميل ملفات المقررات',
+      errGradesTitle: 'تعذّر تحميل حالة الدرجات',
       emptyDeadlinesTitle: 'لا توجد مواعيد مطابقة',
       emptyDeadlinesHiddenPast: (n) =>
         `لا توجد مواعيد قادمة مطابقة حالياً، ويوجد ${n} ${n === 1 ? 'موعد متأخر مخفي' : 'مواعيد متأخرة مخفية'}.`,
@@ -566,8 +650,13 @@
       emptyScheduleTitle: 'لا توجد محاضرات مطابقة',
       emptyScheduleFiltered: 'لا توجد محاضرات تطابق المقرر أو البحث المحدد.',
       emptyScheduleDefault: 'لا توجد محاضرات أسبوعية مضافة حالياً.',
+      emptyGradesTitle: 'لا توجد مقررات مطابقة',
+      emptyGradesFiltered: 'لا توجد مقررات أو تقييمات مرصودة تطابق التصفية المحددة.',
+      emptyGradesDefault: 'لا توجد بيانات لحالة الدرجات حالياً.',
       footerExams: 'جدول الاختبارات النهائية الرسمي · 16:30 – 18:30',
       footerSchedule: 'الجدول الدراسي الأسبوعي · الأحد–الأربعاء · 5:00 م – 7:30 م',
+      footerGradesWithDate: (stamp) => `آخر تحديث: ${stamp} · حالة الرصد وصدور النتائج فقط`,
+      footerGradesDefault: 'حالة الرصد وصدور النتائج النهائية فقط',
       footerAnnsWithDate: (stamp) => `آخر تحديث: ${stamp} · إعلانات المقررات للفصل الحالي`,
       footerFilesWithDate: (stamp) =>
         `آخر تحديث: ${stamp} · روابط مباشرة للبلاكبورد (يتطلب تسجيل الدخول)`,
@@ -581,6 +670,43 @@
 
   function tr() {
     return I18N[state.lang] || I18N.en;
+  }
+
+  function getCourseMeta(obj) {
+    if (!obj) return null;
+    const slug = obj.course_slug || obj.slug || '';
+    return slug ? state.courseMetaBySlug.get(slug) || null : null;
+  }
+
+  function getCourseName(obj) {
+    if (!obj) return '';
+    const meta = getCourseMeta(obj);
+    const arName = obj.course_short_name || obj.short_name || (meta && meta.short_name) || obj.course_full_name || obj.full_name || '';
+    const enName = obj.course_short_name_en || obj.short_name_en || (meta && meta.short_name_en) || '';
+    if (state.lang === 'en' && enName) return enName;
+    return arName || enName;
+  }
+
+  function getDoctorName(obj, fallback = '') {
+    if (!obj) return fallback;
+    const meta = getCourseMeta(obj);
+    const arDoc = obj.doctor || (meta && meta.doctor) || '';
+    const enDoc = obj.doctor_en || (meta && meta.doctor_en) || '';
+    if (state.lang === 'en' && enDoc) return enDoc;
+    return arDoc || enDoc || fallback;
+  }
+
+  function getCourseSearchTerms(obj) {
+    if (!obj) return '';
+    const meta = getCourseMeta(obj);
+    return [
+      obj.course_code || obj.code || '',
+      obj.course_short_name || obj.short_name || '',
+      obj.course_short_name_en || obj.short_name_en || (meta && meta.short_name_en) || '',
+      obj.course_full_name || obj.full_name || '',
+      obj.doctor || '',
+      obj.doctor_en || (meta && meta.doctor_en) || '',
+    ].join(' ');
   }
 
   const els = {
@@ -598,6 +724,7 @@
     viewOptExams: document.getElementById('view-opt-exams'),
     viewOptFiles: document.getElementById('view-opt-files'),
     viewOptSchedule: document.getElementById('view-opt-schedule'),
+    viewOptGrades: document.getElementById('view-opt-grades'),
     btnPastDue: document.getElementById('btn-past-due'),
     pastDueBtnLabel: document.getElementById('past-due-btn-label'),
     pastDueBtnCount: document.getElementById('past-due-btn-count'),
@@ -640,6 +767,10 @@
     errorTitle: document.getElementById('error-title'),
     errorMessage: document.getElementById('error-message'),
     btnRetry: document.getElementById('btn-retry'),
+    postExamsBanner: document.getElementById('post-exams-banner'),
+    postExamsHeading: document.getElementById('post-exams-heading'),
+    postExamsDesc: document.getElementById('post-exams-desc'),
+    btnGoGrades: document.getElementById('btn-go-grades'),
     flaggedAnnBanner: document.getElementById('flagged-ann-banner'),
     flaggedBannerHeading: document.getElementById('flagged-banner-heading'),
     flaggedBannerBadge: document.getElementById('flagged-banner-badge'),
@@ -671,6 +802,14 @@
     scheduleHeadingText: document.getElementById('schedule-heading-text'),
     scheduleCountBadge: document.getElementById('schedule-count-badge'),
     scheduleGrid: document.getElementById('schedule-grid'),
+    gradesSection: document.getElementById('grades-section'),
+    gradesHeadingText: document.getElementById('grades-heading-text'),
+    gradesCountBadge: document.getElementById('grades-count-badge'),
+    gradesGpaBanner: document.getElementById('grades-gpa-banner'),
+    gradesGpaTitle: document.getElementById('grades-gpa-title'),
+    gradesGpaDesc: document.getElementById('grades-gpa-desc'),
+    gradesGpaPill: document.getElementById('grades-gpa-pill'),
+    gradesGrid: document.getElementById('grades-grid'),
     emptyState: document.getElementById('empty-state'),
     emptyTitle: document.getElementById('empty-title'),
     emptyDesc: document.getElementById('empty-desc'),
@@ -777,6 +916,7 @@
     els.viewOptExams.textContent = copy.viewExams;
     els.viewOptFiles.textContent = copy.viewFiles;
     els.viewOptSchedule.textContent = copy.viewSchedule;
+    if (els.viewOptGrades) els.viewOptGrades.textContent = copy.viewGrades;
 
     els.pastDueBtnLabel.textContent = copy.pastDueBtn(state.deadlinesRetentionDays);
     els.btnPastDue.title = copy.pastDueTitle(state.deadlinesRetentionDays);
@@ -813,6 +953,11 @@
     els.examsHeadingText.textContent = copy.examsHeading;
     els.filesHeadingText.textContent = copy.filesHeading;
     els.scheduleHeadingText.textContent = copy.scheduleHeading;
+    if (els.gradesHeadingText) els.gradesHeadingText.textContent = copy.gradesHeading;
+    if (els.postExamsHeading) els.postExamsHeading.textContent = copy.postExamsHeading;
+    if (els.postExamsDesc) els.postExamsDesc.textContent = copy.postExamsDesc;
+    if (els.btnGoGrades) els.btnGoGrades.textContent = copy.postExamsAction;
+    if (els.gradesGpaTitle) els.gradesGpaTitle.textContent = copy.gpaTitle;
 
     els.annModalKindLabel.textContent = copy.courseMessageAll;
     els.annModalKind.title = copy.courseMessageTitle;
@@ -872,6 +1017,7 @@
     if (raw === 'final-exams' || raw === 'exams') return 'final-exams';
     if (raw === 'files') return 'files';
     if (raw === 'schedule') return 'schedule';
+    if (raw === 'grades') return 'grades';
     return 'deadlines';
   }
 
@@ -886,6 +1032,7 @@
     const isExams = state.activeView === 'final-exams';
     const isFiles = state.activeView === 'files';
     const isSchedule = state.activeView === 'schedule';
+    const isGrades = state.activeView === 'grades';
     const copy = tr();
     els.viewMenuLabel.textContent = isAnn
       ? copy.viewAnnouncements
@@ -895,7 +1042,9 @@
           ? copy.viewFiles
           : isSchedule
             ? copy.viewSchedule
-            : copy.viewDeadlines;
+            : isGrades
+              ? copy.viewGrades
+              : copy.viewDeadlines;
     document.title = isAnn
       ? copy.pageTitleAnnouncements
       : isExams
@@ -904,7 +1053,9 @@
           ? copy.pageTitleFiles
           : isSchedule
             ? copy.pageTitleSchedule
-            : copy.pageTitleDeadlines;
+            : isGrades
+              ? copy.pageTitleGrades
+              : copy.pageTitleDeadlines;
 
     const options = els.viewMenuList.querySelectorAll('.title-dropdown-option');
     for (const opt of options) {
@@ -914,14 +1065,14 @@
     }
 
     // View-specific toolbar controls
-    els.btnPastDue.classList.toggle('is-hidden', isAnn || isExams || isFiles || isSchedule);
+    els.btnPastDue.classList.toggle('is-hidden', isAnn || isExams || isFiles || isSchedule || isGrades);
     els.btnFlaggedOnly.classList.toggle('is-hidden', !isAnn);
     els.btnFlaggedOnly.classList.toggle('is-active', state.flaggedOnly);
     els.btnFlaggedOnly.setAttribute('aria-pressed', String(state.flaggedOnly));
     if (els.btnRecentFiles) {
       els.btnRecentFiles.classList.toggle('is-hidden', !isFiles);
     }
-    els.btnExportAll.classList.toggle('is-hidden', isAnn || isFiles || isSchedule);
+    els.btnExportAll.classList.toggle('is-hidden', isAnn || isFiles || isSchedule || isGrades);
 
     // Update search prompt & telemetry labels
     if (isAnn) {
@@ -968,6 +1119,17 @@
       els.statSub3.textContent = copy.statCreditsSub;
       els.statWell2.classList.remove('lcd-well-warn');
       els.statWell2.classList.add('lcd-well-accent');
+    } else if (isGrades) {
+      els.searchLabel.textContent = copy.searchGradesLabel;
+      els.searchInput.placeholder = copy.searchGradesPlaceholder;
+      els.statLabel1.textContent = copy.statGradesFinal;
+      els.statSub1.textContent = copy.statGradesFinalSub;
+      els.statLabel2.textContent = copy.statGradesMarked;
+      els.statSub2.textContent = copy.statGradesMarkedSub;
+      els.statLabel3.textContent = copy.statGradesCourses;
+      els.statSub3.textContent = copy.statGradesCoursesSub;
+      els.statWell2.classList.remove('lcd-well-warn');
+      els.statWell2.classList.add('lcd-well-accent');
     } else {
       els.searchLabel.textContent = copy.searchDeadlinesLabel;
       els.searchInput.placeholder = copy.searchDeadlinesPlaceholder;
@@ -994,7 +1156,9 @@
             ? 'files'
             : view === 'schedule'
               ? 'schedule'
-              : 'deadlines';
+              : view === 'grades'
+                ? 'grades'
+                : 'deadlines';
     state.activeView = next;
     setViewMenuOpen(false);
     syncViewChrome();
@@ -1008,7 +1172,9 @@
               ? '#files'
               : next === 'schedule'
                 ? '#schedule'
-                : '#deadlines';
+                : next === 'grades'
+                  ? '#grades'
+                  : '#deadlines';
       if (window.location.hash !== desiredHash) {
         try {
           window.history.replaceState(null, '', desiredHash);
@@ -1089,6 +1255,9 @@
     if (state.activeView === 'files') {
       return state.filesGeneratedAt || state.deadlinesGeneratedAt;
     }
+    if (state.activeView === 'grades') {
+      return state.gradesGeneratedAt || state.gradesEdugateUpdatedAt || state.deadlinesGeneratedAt;
+    }
     return state.deadlinesGeneratedAt || state.announcementsGeneratedAt;
   }
 
@@ -1127,6 +1296,7 @@
     const isExams = state.activeView === 'final-exams';
     const isFiles = state.activeView === 'files';
     const isSchedule = state.activeView === 'schedule';
+    const isGrades = state.activeView === 'grades';
     const copy = tr();
     if (isExams) {
       els.syncStatus.classList.remove('is-error');
@@ -1147,12 +1317,16 @@
       ? state.announcementsError
       : isFiles
         ? state.filesError
-        : state.deadlinesError;
+        : isGrades
+          ? state.gradesError
+          : state.deadlinesError;
     const activeCached = isAnn
       ? state.announcementsCached
       : isFiles
         ? state.filesCached
-        : state.deadlinesCached;
+        : isGrades
+          ? state.gradesCached
+          : state.deadlinesCached;
     const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
     const genAt = getActiveGeneratedAt();
 
@@ -1177,6 +1351,8 @@
         els.footerSyncMeta.textContent = copy.footerAnnsWithDate(stamp);
       } else if (isFiles) {
         els.footerSyncMeta.textContent = copy.footerFilesWithDate(stamp);
+      } else if (isGrades) {
+        els.footerSyncMeta.textContent = copy.footerGradesWithDate(stamp);
       } else {
         els.footerSyncMeta.textContent = copy.footerDeadlinesWithDate(
           stamp,
@@ -1188,7 +1364,9 @@
         ? copy.footerAnnsDefault
         : isFiles
           ? copy.footerFilesDefault
-          : copy.footerDeadlinesDefault(state.deadlinesRetentionDays);
+          : isGrades
+            ? copy.footerGradesDefault
+            : copy.footerDeadlinesDefault(state.deadlinesRetentionDays);
     }
   }
 
@@ -1360,10 +1538,138 @@
     /\b(?:Sun(?:day)?|Mon(?:day)?|Tue(?:sday)?|Wed(?:nesday)?|Thu(?:rsday)?|Fri(?:day)?|Sat(?:urday)?),?\s+(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2}(?:st|nd|rd|th)?\b/i,
     /\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2}(?:st|nd|rd|th)?(?:,\s*\d{4})?\b/i,
     /\b(?:next|this)\s+(?:Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|week)\b/i,
+    /\b(?:today|tonight|tomorrow)\b/i,
     /\b\d{1,2}:\d{2}\s*(?:AM|PM)\b/i,
   ];
 
-  function detectAnnouncementFlags(title, body) {
+  const MONTH_INDEX_MAP = {
+    jan: 0,
+    january: 0,
+    feb: 1,
+    february: 1,
+    mar: 2,
+    march: 2,
+    apr: 3,
+    april: 3,
+    may: 4,
+    jun: 5,
+    june: 5,
+    jul: 6,
+    july: 6,
+    aug: 7,
+    august: 7,
+    sep: 8,
+    september: 8,
+    oct: 9,
+    october: 9,
+    nov: 10,
+    november: 10,
+    dec: 11,
+    december: 11,
+  };
+
+  const WEEKDAY_INDEX_MAP = {
+    sunday: 0,
+    monday: 1,
+    tuesday: 2,
+    wednesday: 3,
+    thursday: 4,
+    friday: 5,
+    saturday: 6,
+  };
+
+  function getAstYmdDow(ms) {
+    const d = new Date(ms + AST_OFFSET_MS);
+    return {
+      year: d.getUTCFullYear(),
+      month0: d.getUTCMonth(),
+      day: d.getUTCDate(),
+      dow: d.getUTCDay(),
+    };
+  }
+
+  function endOfAstDayMs(year, month0, day) {
+    return Date.UTC(year, month0, day, 23, 59, 59, 999) - AST_OFFSET_MS;
+  }
+
+  function resolveAnnouncementExpiresAtMs(rawText, postedMs) {
+    const isoMatch = rawText.match(/\b(\d{4})[-/](\d{1,2})[-/](\d{1,2})\b/);
+    if (isoMatch) {
+      const year = Number(isoMatch[1]);
+      const month = Number(isoMatch[2]);
+      const day = Number(isoMatch[3]);
+      if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+        return endOfAstDayMs(year, month - 1, day);
+      }
+    }
+
+    const dmyMatch = rawText.match(/\b(\d{1,2})[-/](\d{1,2})[-/](\d{2,4})\b/);
+    if (dmyMatch) {
+      const p1 = Number(dmyMatch[1]);
+      const p2 = Number(dmyMatch[2]);
+      const year = dmyMatch[3].length === 2 ? 2000 + Number(dmyMatch[3]) : Number(dmyMatch[3]);
+      const isMd = p2 > 12 && p1 <= 12;
+      const day = isMd ? p2 : p1;
+      const month = isMd ? p1 : p2;
+      if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+        return endOfAstDayMs(year, month - 1, day);
+      }
+    }
+
+    const monthNameMatch = rawText.match(
+      /\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s*(\d{4}))?\b/i
+    );
+    if (monthNameMatch) {
+      const month0 = MONTH_INDEX_MAP[monthNameMatch[1].toLowerCase()];
+      const day = Number(monthNameMatch[2]);
+      const refAst = getAstYmdDow(Number.isFinite(postedMs) ? postedMs : Date.now());
+      let year = monthNameMatch[3] ? Number(monthNameMatch[3]) : refAst.year;
+      if (Number.isFinite(month0) && day >= 1 && day <= 31) {
+        let candidate = endOfAstDayMs(year, month0, day);
+        if (!monthNameMatch[3] && Number.isFinite(postedMs) && candidate < postedMs - 180 * DAY_MS) {
+          year += 1;
+          candidate = endOfAstDayMs(year, month0, day);
+        }
+        return candidate;
+      }
+    }
+
+    if (!Number.isFinite(postedMs)) return null;
+    const postedAst = getAstYmdDow(postedMs);
+
+    const relWeekdayMatch = rawText.match(
+      /\b(this|next)\s+(sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/i
+    );
+    if (relWeekdayMatch) {
+      const isNext = relWeekdayMatch[1].toLowerCase() === 'next';
+      const targetDow = WEEKDAY_INDEX_MAP[relWeekdayMatch[2].toLowerCase()];
+      let delta = (targetDow - postedAst.dow + 7) % 7;
+      if (isNext && delta === 0) delta = 7;
+      return endOfAstDayMs(postedAst.year, postedAst.month0, postedAst.day + delta);
+    }
+
+    if (/\bthis\s+week\b/i.test(rawText) || /هذا\s+(?:الأسبوع|الاسبوع)/.test(rawText)) {
+      const daysToSat = 6 - postedAst.dow;
+      return endOfAstDayMs(postedAst.year, postedAst.month0, postedAst.day + daysToSat);
+    }
+
+    if (/\bnext\s+week\b/i.test(rawText) || /(?:الأسبوع|الاسبوع)\s+(?:القادم|المقبل|الجاي)/.test(rawText)) {
+      const daysToNextSat = 6 - postedAst.dow + 7;
+      return endOfAstDayMs(postedAst.year, postedAst.month0, postedAst.day + daysToNextSat);
+    }
+
+    if (/\btomorrow\b/i.test(rawText) || /(?:غدا|غداً|بكرة|بكره)/.test(rawText)) {
+      return endOfAstDayMs(postedAst.year, postedAst.month0, postedAst.day + 1);
+    }
+
+    if (/\b(?:today|tonight)\b/i.test(rawText) || /اليوم/.test(rawText)) {
+      return endOfAstDayMs(postedAst.year, postedAst.month0, postedAst.day);
+    }
+
+    return null;
+  }
+
+  function detectAnnouncementFlags(title, body, postedMs = NaN) {
     const rawText = `${title || ''}\n${body || ''}`;
     const cleaned = rawText.replace(BYLAW_AR_RE, '');
 
@@ -1371,6 +1677,7 @@
     const flagKind = hasQuiz ? 'quiz' : null;
 
     let dateHint = '';
+    let expiresAtMs = null;
     if (flagKind) {
       for (const re of DATE_HINT_PATTERNS) {
         const m = rawText.match(re);
@@ -1379,12 +1686,14 @@
           break;
         }
       }
+      expiresAtMs = resolveAnnouncementExpiresAtMs(rawText, postedMs);
     }
 
     return {
       isFlagged: Boolean(flagKind),
       flagKind,
       dateHint,
+      expiresAtMs,
     };
   }
 
@@ -1408,7 +1717,7 @@
 
   function matchesDeadlineSearch(item, query) {
     if (!query) return true;
-    const haystack = `${item.title} ${item.course_code} ${item.course_short_name} ${item.course_full_name} ${item.doctor}`.toLowerCase();
+    const haystack = `${item.title} ${getCourseSearchTerms(item)}`.toLowerCase();
     return haystack.includes(query);
   }
 
@@ -1419,7 +1728,7 @@
           .map((att) => (typeof att === 'string' ? att : (att && att.name) || ''))
           .join(' ')
       : '';
-    const haystack = `${item.title} ${item.body} ${item.course_code} ${item.course_short_name} ${item.course_full_name} ${item.doctor} ${attText}`.toLowerCase();
+    const haystack = `${item.title} ${item.body} ${getCourseSearchTerms(item)} ${attText}`.toLowerCase();
     return haystack.includes(query);
   }
 
@@ -1527,10 +1836,10 @@
       const count = countBySlug.get(course.slug) || 0;
       const accentClass = `accent-${course.accent_index % 6}`;
       chips.push(
-        `<button type="button" class="squishy-btn course-chip ${accentClass}${isSelected ? ' is-active' : ''}" data-course="${escapeHtml(course.slug)}" aria-pressed="${isSelected}" title="${escapeHtml(course.full_name)}">
+        `<button type="button" class="squishy-btn course-chip ${accentClass}${isSelected ? ' is-active' : ''}" data-course="${escapeHtml(course.slug)}" aria-pressed="${isSelected}" title="${escapeHtml(getCourseName(course) || course.full_name)}">
           <span class="chip-led" aria-hidden="true"></span>
           <span class="chip-code">${escapeHtml(course.code)}</span>
-          <span class="chip-name" dir="auto">${escapeHtml(course.short_name)}</span>
+          <span class="chip-name" dir="auto">${escapeHtml(getCourseName(course))}</span>
           <span class="chip-count">${count}</span>
         </button>`
       );
@@ -1585,7 +1894,7 @@
             <span class="course-bar" aria-hidden="true"></span>
             <div class="course-meta-text">
               <span class="course-code-inline">${escapeHtml(item.course_code)}</span>
-              <span class="course-short-inline" dir="auto">${escapeHtml(item.course_short_name)}</span>
+              <span class="course-short-inline" dir="auto">${escapeHtml(getCourseName(item))}</span>
             </div>
           </div>
           <span class="urgency-pill ${timing.urgencyClass}">
@@ -1605,7 +1914,7 @@
         </div>
 
         <div class="card-footer-row">
-          <span class="doctor-label" dir="auto">${escapeHtml(item.doctor || copy.defaultInstructor)}</span>
+          <span class="doctor-label" dir="auto">${escapeHtml(getDoctorName(item, copy.defaultInstructor))}</span>
           ${lmsLinkHtml}
         </div>
       </article>
@@ -1736,7 +2045,7 @@
             <span class="course-bar" aria-hidden="true"></span>
             <div class="course-meta-text">
               <span class="course-code-inline">${escapeHtml(item.course_code)}</span>
-              <span class="course-short-inline" dir="auto">${escapeHtml(item.course_short_name)}</span>
+              <span class="course-short-inline" dir="auto">${escapeHtml(getCourseName(item))}</span>
             </div>
           </div>
           <span class="posted-pill" title="${escapeHtml(fullDate)}">${escapeHtml(shortAge)}</span>
@@ -1749,7 +2058,7 @@
         ${extrasHtml}
 
         <div class="card-footer-row">
-          <span class="doctor-label" dir="auto">${escapeHtml(item.doctor || copy.defaultLecturer)}</span>
+          <span class="doctor-label" dir="auto">${escapeHtml(getDoctorName(item, copy.defaultLecturer))}</span>
           ${fullDate ? `<span class="ann-date-full">${escapeHtml(fullDate)}</span>` : ''}
         </div>
       </article>
@@ -1761,7 +2070,9 @@
     const recentFlagged = state.announcements
       .filter((item) => {
         if (!item.isFlagged) return false;
-        if (Number.isFinite(item.postedMs) && nowMs - item.postedMs > FLAGGED_BANNER_WINDOW_MS) {
+        if (Number.isFinite(item.expiresAtMs)) {
+          if (nowMs > item.expiresAtMs) return false;
+        } else if (Number.isFinite(item.postedMs) && nowMs - item.postedMs > FLAGGED_BANNER_WINDOW_MS) {
           return false;
         }
         if (state.selectedCourse && item.course_slug !== state.selectedCourse) return false;
@@ -1834,7 +2145,7 @@
     const accentClass = `accent-${item.accent_index % 6}`;
     els.annModalDialog.className = `ann-modal-dialog ${accentClass}`;
     els.annModalCode.textContent = item.course_code;
-    els.annModalCourse.textContent = item.course_short_name;
+    els.annModalCourse.textContent = getCourseName(item);
 
     const shortAge = Number.isFinite(item.postedMs)
       ? formatShortAstDate(item.postedMs)
@@ -1881,7 +2192,7 @@
       els.annModalExtras.classList.add('is-hidden');
     }
 
-    els.annModalDoctor.textContent = item.doctor || copy.defaultLecturer;
+    els.annModalDoctor.textContent = getDoctorName(item, copy.defaultLecturer);
     els.annModalDate.textContent = fullDate;
 
     els.annModal.classList.remove('is-hidden');
@@ -1911,6 +2222,10 @@
     if (els.scheduleSection) {
       els.scheduleSection.classList.add('is-hidden');
       els.scheduleGrid.innerHTML = '';
+    }
+    if (els.gradesSection) {
+      els.gradesSection.classList.add('is-hidden');
+      els.gradesGrid.innerHTML = '';
     }
 
     if (state.deadlinesError) {
@@ -2013,6 +2328,10 @@
     if (els.scheduleSection) {
       els.scheduleSection.classList.add('is-hidden');
       els.scheduleGrid.innerHTML = '';
+    }
+    if (els.gradesSection) {
+      els.gradesSection.classList.add('is-hidden');
+      els.gradesGrid.innerHTML = '';
     }
 
     if (state.announcementsError) {
@@ -2125,11 +2444,11 @@
             <span class="course-bar" aria-hidden="true"></span>
             <div class="course-meta-text">
               <span class="course-code-inline">${escapeHtml(item.course_code)}</span>
-              <span class="course-short-inline" dir="auto">${escapeHtml(item.course_short_name)}</span>
+              <span class="course-short-inline" dir="auto">${escapeHtml(getCourseName(item))}</span>
             </div>
           </div>
           <div class="subject-row-submeta">
-            <span class="doctor-label" dir="auto">${escapeHtml(item.doctor || copy.defaultInstructor)}</span>
+            <span class="doctor-label" dir="auto">${escapeHtml(getDoctorName(item, copy.defaultInstructor))}</span>
             ${item.location ? `<span class="subject-row-dot" aria-hidden="true">·</span><span class="ann-date-full" dir="auto">${escapeHtml(item.location)}</span>` : ''}
           </div>
         </div>
@@ -2168,6 +2487,10 @@
     if (els.scheduleSection) {
       els.scheduleSection.classList.add('is-hidden');
       els.scheduleGrid.innerHTML = '';
+    }
+    if (els.gradesSection) {
+      els.gradesSection.classList.add('is-hidden');
+      els.gradesGrid.innerHTML = '';
     }
     els.errorState.classList.add('is-hidden');
 
@@ -2400,7 +2723,7 @@
             <span class="course-bar" aria-hidden="true"></span>
             <div class="course-meta-text">
               <span class="course-code-inline">${escapeHtml(courseTree.course_code)}</span>
-              <span class="course-short-inline" dir="auto">${escapeHtml(courseTree.course_short_name)}</span>
+              <span class="course-short-inline" dir="auto">${escapeHtml(getCourseName(courseTree))}</span>
             </div>
           </div>
           <span class="posted-pill">${escapeHtml(copy.fileCount(stats.files))}</span>
@@ -2413,7 +2736,7 @@
         </div>
 
         <div class="card-footer-row">
-          <span class="doctor-label" dir="auto">${escapeHtml(courseTree.doctor || copy.defaultInstructor)}</span>
+          <span class="doctor-label" dir="auto">${escapeHtml(getDoctorName(courseTree, copy.defaultInstructor))}</span>
           <span class="ann-date-full">${escapeHtml(copy.folderCount(stats.folders))}</span>
         </div>
       </section>
@@ -2435,6 +2758,10 @@
     if (els.scheduleSection) {
       els.scheduleSection.classList.add('is-hidden');
       els.scheduleGrid.innerHTML = '';
+    }
+    if (els.gradesSection) {
+      els.gradesSection.classList.add('is-hidden');
+      els.gradesGrid.innerHTML = '';
     }
 
     if (state.filesError) {
@@ -2458,7 +2785,7 @@
     for (const ct of state.fileTrees) {
       const courseStats = countTreeStats(ct.items || [], nowMs);
       allRecentCount += courseStats.recent;
-      const courseText = `${ct.course_code} ${ct.course_short_name} ${ct.course_full_name} ${ct.doctor}`.toLowerCase();
+      const courseText = getCourseSearchTerms(ct).toLowerCase();
       const courseMatches = Boolean(query) && courseText.includes(query);
       const matchedItems = filterFileTreeNodes(
         ct.items || [],
@@ -2651,11 +2978,11 @@
             <span class="course-bar" aria-hidden="true"></span>
             <div class="course-meta-text">
               <span class="course-code-inline">${escapeHtml(item.course_code)}</span>
-              <span class="course-short-inline" dir="auto">${escapeHtml(item.course_short_name)}</span>
+              <span class="course-short-inline" dir="auto">${escapeHtml(getCourseName(item))}</span>
             </div>
           </div>
           <div class="subject-row-submeta">
-            <span class="doctor-label" dir="auto">${escapeHtml(item.doctor)}</span>
+            <span class="doctor-label" dir="auto">${escapeHtml(getDoctorName(item))}</span>
             <span class="subject-row-dot" aria-hidden="true">·</span>
             <span class="ann-date-full">${escapeHtml(copy.sectionMeta(item.section, item.credits))}</span>
           </div>
@@ -2686,6 +3013,10 @@
     els.flaggedBannerList.innerHTML = '';
     els.upcomingSection.classList.add('is-hidden');
     els.upcomingGrid.innerHTML = '';
+    if (els.gradesSection) {
+      els.gradesSection.classList.add('is-hidden');
+      els.gradesGrid.innerHTML = '';
+    }
     els.pastSection.classList.add('is-hidden');
     els.pastGrid.innerHTML = '';
     els.announcementsSection.classList.add('is-hidden');
@@ -2734,8 +3065,199 @@
     }
   }
 
+  function updatePostExamsBanner() {
+    if (!els.postExamsBanner) return;
+    const isAfterLastExam = LAST_FINAL_EXAM_END_MS > 0 && Date.now() > LAST_FINAL_EXAM_END_MS;
+    const show = isAfterLastExam && state.activeView !== 'grades';
+    els.postExamsBanner.classList.toggle('is-hidden', !show);
+  }
+
+  function matchesGradeCourseQuery(courseEval, query) {
+    if (!query) return true;
+    const itemTitles = courseEval.final_released
+      ? ''
+      : (courseEval.items || []).map((it) => it.title || '').join(' ');
+    const haystack = `${getCourseSearchTerms(courseEval)} ${itemTitles}`.toLowerCase();
+    return haystack.includes(query);
+  }
+
+  function renderGradeCourseCardHtml(courseEval, staggerIndex) {
+    const copy = tr();
+    const accentClass = `accent-${courseEval.accent_index % 6}`;
+    const isFinalOut = Boolean(courseEval.final_released);
+    const items = Array.isArray(courseEval.items) ? courseEval.items : [];
+
+    let bodyHtml = '';
+    if (isFinalOut) {
+      bodyHtml = `
+        <div class="grades-list-well">
+          <p class="grade-final-note">
+            <span class="grade-item-led" aria-hidden="true"></span>
+            <span>${escapeHtml(copy.finalReleasedNote)}</span>
+          </p>
+        </div>
+      `;
+    } else if (items.length > 0) {
+      const rowsHtml = items
+        .map(
+          (item) => `
+          <li class="grade-item-row">
+            <span class="grade-item-main">
+              <span class="grade-item-led" aria-hidden="true"></span>
+              <span class="grade-item-title" dir="auto">${escapeHtml(item.title)}</span>
+            </span>
+            <span class="grade-marked-pill">${escapeHtml(copy.markedPill)}</span>
+          </li>
+        `
+        )
+        .join('');
+      bodyHtml = `
+        <div class="grades-list-well">
+          <ul class="grades-item-list">
+            ${rowsHtml}
+          </ul>
+        </div>
+      `;
+    } else {
+      bodyHtml = `
+        <div class="grades-list-well">
+          <p class="grade-empty-note">${escapeHtml(copy.noMarkedItemsYet)}</p>
+        </div>
+      `;
+    }
+
+    const finalPillClass = isFinalOut ? 'is-released' : 'is-pending';
+    const finalPillText = isFinalOut ? copy.finalGradeOut : copy.finalGradePending;
+    const footerRight = isFinalOut ? copy.edugateSource : copy.markedCount(items.length);
+
+    return `
+      <section class="file-course-card grade-course-card ${accentClass}" style="--stagger: ${Math.min(staggerIndex, 10)}">
+        <div class="card-top-row">
+          <div class="course-tag">
+            <span class="course-bar" aria-hidden="true"></span>
+            <div class="course-meta-text">
+              <span class="course-code-inline">${escapeHtml(courseEval.course_code)}</span>
+              <span class="course-short-inline" dir="auto">${escapeHtml(getCourseName(courseEval))}</span>
+            </div>
+          </div>
+          <span class="final-status-pill ${finalPillClass}">
+            <span class="final-status-led" aria-hidden="true"></span>
+            <span>${escapeHtml(finalPillText)}</span>
+          </span>
+        </div>
+
+        ${bodyHtml}
+
+        <div class="card-footer-row">
+          <span class="doctor-label" dir="auto">${escapeHtml(getDoctorName(courseEval, copy.defaultInstructor))}</span>
+          <span class="ann-date-full">${escapeHtml(footerRight)}</span>
+        </div>
+      </section>
+    `;
+  }
+
+  function renderGradesView() {
+    const copy = tr();
+    els.flaggedAnnBanner.classList.add('is-hidden');
+    els.flaggedBannerList.innerHTML = '';
+    els.upcomingSection.classList.add('is-hidden');
+    els.upcomingGrid.innerHTML = '';
+    els.pastSection.classList.add('is-hidden');
+    els.pastGrid.innerHTML = '';
+    els.announcementsSection.classList.add('is-hidden');
+    els.announcementsGrid.innerHTML = '';
+    els.examsSection.classList.add('is-hidden');
+    els.examsGrid.innerHTML = '';
+    els.filesSection.classList.add('is-hidden');
+    els.filesGrid.innerHTML = '';
+    if (els.scheduleSection) {
+      els.scheduleSection.classList.add('is-hidden');
+      els.scheduleGrid.innerHTML = '';
+    }
+
+    if (state.gradesError) {
+      if (els.gradesSection) {
+        els.gradesSection.classList.add('is-hidden');
+        els.gradesGrid.innerHTML = '';
+      }
+      els.emptyState.classList.add('is-hidden');
+      els.errorState.classList.remove('is-hidden');
+      els.errorTitle.textContent = copy.errGradesTitle;
+      els.errorMessage.textContent = state.gradesError;
+      return;
+    }
+
+    els.errorState.classList.add('is-hidden');
+    const query = state.searchQuery.trim().toLowerCase();
+    const allEvals = Array.isArray(state.gradeEvaluations) ? state.gradeEvaluations : [];
+
+    // Chip counts reflect marked items per course (or 1 if final is released)
+    const chipItems = [];
+    for (const ce of allEvals) {
+      if (!matchesGradeCourseQuery(ce, query)) continue;
+      const countForChip = ce.final_released ? 1 : (ce.items || []).length;
+      for (let i = 0; i < countForChip; i++) {
+        chipItems.push({ course_slug: ce.course_slug });
+      }
+    }
+    renderCourseChips(chipItems);
+
+    const filtered = allEvals.filter((ce) => {
+      if (state.selectedCourse && ce.course_slug !== state.selectedCourse) return false;
+      return matchesGradeCourseQuery(ce, query);
+    });
+
+    const releasedCount = filtered.filter((ce) => Boolean(ce.final_released)).length;
+    const totalMarkedVisible = filtered.reduce(
+      (acc, ce) => acc + (ce.final_released ? 0 : (ce.items || []).length),
+      0
+    );
+
+    els.statUpcoming.textContent = `${releasedCount}/${filtered.length}`;
+    els.statSoon.textContent = String(totalMarkedVisible);
+    els.statPast.textContent = String(filtered.length);
+
+    // Show Term GPA calculated status ONLY after ALL courses have final_released === true
+    const allFinalsReleased =
+      allEvals.length > 0 && allEvals.every((ce) => Boolean(ce.final_released));
+    if (els.gradesGpaBanner) {
+      els.gradesGpaBanner.classList.toggle('is-hidden', !allFinalsReleased);
+      if (allFinalsReleased) {
+        const calc = Boolean(state.termGpaCalculated);
+        els.gradesGpaBanner.classList.toggle('is-calculated', calc);
+        if (els.gradesGpaTitle) els.gradesGpaTitle.textContent = copy.gpaTitle;
+        if (els.gradesGpaPill) {
+          els.gradesGpaPill.textContent = calc ? copy.gpaCalculatedPill : copy.gpaPendingPill;
+        }
+        if (els.gradesGpaDesc) {
+          els.gradesGpaDesc.textContent = calc ? copy.gpaCalculatedDesc : copy.gpaPendingDesc;
+        }
+      }
+    }
+
+    if (filtered.length > 0) {
+      els.gradesSection.classList.remove('is-hidden');
+      els.gradesCountBadge.textContent = copy.markedCount(totalMarkedVisible);
+      els.gradesGrid.innerHTML = filtered
+        .map((ce, idx) => renderGradeCourseCardHtml(ce, idx))
+        .join('');
+      els.emptyState.classList.add('is-hidden');
+    } else {
+      els.gradesSection.classList.add('is-hidden');
+      els.gradesGrid.innerHTML = '';
+      const hasFilters = Boolean(state.selectedCourse || query);
+      els.emptyState.classList.remove('is-hidden');
+      els.emptyTitle.textContent = copy.emptyGradesTitle;
+      els.btnResetFilters.classList.toggle('is-hidden', !hasFilters);
+      els.emptyDesc.textContent = hasFilters
+        ? copy.emptyGradesFiltered
+        : copy.emptyGradesDefault;
+    }
+  }
+
   function renderAll() {
     updateFeedMetaChrome();
+    updatePostExamsBanner();
     if (state.activeView === 'announcements') {
       renderAnnouncementsView();
     } else if (state.activeView === 'final-exams') {
@@ -2744,6 +3266,8 @@
       renderFilesView();
     } else if (state.activeView === 'schedule') {
       renderScheduleView();
+    } else if (state.activeView === 'grades') {
+      renderGradesView();
     } else {
       renderDeadlinesView();
     }
@@ -2822,8 +3346,15 @@
     const bySlug = new Map();
     for (const list of courseLists) {
       for (const c of list || []) {
-        if (c && c.slug && !bySlug.has(c.slug)) {
-          bySlug.set(c.slug, c);
+        if (!c || !c.slug) continue;
+        const existing = bySlug.get(c.slug);
+        if (!existing) {
+          bySlug.set(c.slug, { ...c });
+        } else {
+          if (c.short_name_en && !existing.short_name_en) existing.short_name_en = c.short_name_en;
+          if (c.doctor_en && !existing.doctor_en) existing.doctor_en = c.doctor_en;
+          if (c.short_name && !existing.short_name) existing.short_name = c.short_name;
+          if (c.doctor && !existing.doctor) existing.doctor = c.doctor;
         }
       }
     }
@@ -2863,6 +3394,7 @@
     deadlines: null,
     announcements: null,
     files: null,
+    grades: null,
   };
   let swRegistration = null;
 
@@ -2892,22 +3424,26 @@
       dlErr: state.deadlinesError,
       annErr: state.announcementsError,
       filesErr: state.filesError,
+      gradesErr: state.gradesError,
       dlCached: state.deadlinesCached,
       annCached: state.announcementsCached,
       filesCached: state.filesCached,
+      gradesCached: state.gradesCached,
     };
 
     try {
-      const [dlRes, annRes, filesRes, hbRes] = await Promise.allSettled([
+      const [dlRes, annRes, filesRes, gradesRes, hbRes] = await Promise.allSettled([
         fetchJsonFeed('./deadlines.json'),
         fetchJsonFeed('./announcements.json'),
         fetchJsonFeed('./files.json'),
+        fetchJsonFeed('./grades.json'),
         fetchJsonFeed(HEARTBEAT_GIST_URL),
       ]);
 
       let dlCourses = [];
       let annCourses = [];
       let filesCourses = [];
+      let gradesCourses = [];
 
       const dlPayload = resolveFeedPayload(dlRes, 'lms_backup_deadlines');
       if (dlPayload) {
@@ -2951,9 +3487,10 @@
         const parsedAnns = [];
         for (const item of rawAnns) {
           const parsedMs = item.posted_iso ? Date.parse(item.posted_iso) : NaN;
+          const postedMs = Number.isNaN(parsedMs) ? NaN : parsedMs;
           const title = String(item.title || 'Course Announcement');
           const body = String(item.body || '');
-          const flags = detectAnnouncementFlags(title, body);
+          const flags = detectAnnouncementFlags(title, body, postedMs);
           parsedAnns.push({
             id: String(item.id || `${item.course_slug}-${item.title}-${item.posted_iso || ''}`),
             title,
@@ -2964,7 +3501,7 @@
             course_full_name: String(item.course_full_name || item.course_short_name || 'Course'),
             doctor: String(item.doctor || ''),
             posted_iso: String(item.posted_iso || ''),
-            postedMs: Number.isNaN(parsedMs) ? NaN : parsedMs,
+            postedMs,
             accent_index: Number.isFinite(Number(item.accent_index)) ? Number(item.accent_index) : 0,
             kind: item.kind === 'course_message' ? 'course_message' : 'announcement',
             links: Array.isArray(item.links) ? item.links : [],
@@ -2972,6 +3509,7 @@
             isFlagged: flags.isFlagged,
             flagKind: flags.flagKind,
             dateHint: flags.dateHint,
+            expiresAtMs: flags.expiresAtMs,
           });
         }
         state.announcements = parsedAnns;
@@ -2996,28 +3534,52 @@
           (filesRes.reason && filesRes.reason.message) || 'Could not fetch files.json';
       }
 
+      const gradesPayload = resolveFeedPayload(gradesRes, 'lms_backup_grades');
+      if (gradesPayload) {
+        const { data = {}, fromCache = false } = gradesPayload;
+        state.gradesCached = fromCache;
+        gradesCourses = Array.isArray(data.courses) ? data.courses : [];
+        state.gradeEvaluations = Array.isArray(data.course_evaluations)
+          ? data.course_evaluations
+          : [];
+        state.termGpaCalculated = Boolean(data.term_gpa_calculated);
+        state.gradesGeneratedAt = data.generated_at || null;
+        state.gradesEdugateUpdatedAt = data.edugate_updated_at || null;
+        state.gradesError = null;
+      } else {
+        state.gradeEvaluations = [];
+        state.termGpaCalculated = false;
+        state.gradesError =
+          (gradesRes.reason && gradesRes.reason.message) || 'Could not fetch grades.json';
+      }
+
       const hbPayload = resolveFeedPayload(hbRes, 'lms_backup_heartbeat');
       if (hbPayload && hbPayload.data && hbPayload.data.last_checked_at) {
         state.lastCheckedAt = String(hbPayload.data.last_checked_at);
       }
 
-      state.courses = mergeCourses(dlCourses, annCourses, filesCourses);
+      state.courses = mergeCourses(dlCourses, annCourses, filesCourses, gradesCourses);
+      state.courseMetaBySlug = new Map(state.courses.map((c) => [c.slug, c]));
 
       const nextSignatures = {
         deadlines: dlPayload ? JSON.stringify(dlPayload.data || null) : null,
         announcements: annPayload ? JSON.stringify(annPayload.data || null) : null,
         files: filesPayload ? JSON.stringify(filesPayload.data || null) : null,
+        grades: gradesPayload ? JSON.stringify(gradesPayload.data || null) : null,
       };
       const contentChanged =
         nextSignatures.deadlines !== lastFeedSignatures.deadlines ||
         nextSignatures.announcements !== lastFeedSignatures.announcements ||
         nextSignatures.files !== lastFeedSignatures.files ||
+        nextSignatures.grades !== lastFeedSignatures.grades ||
         state.deadlinesError !== prevMeta.dlErr ||
         state.announcementsError !== prevMeta.annErr ||
         state.filesError !== prevMeta.filesErr ||
+        state.gradesError !== prevMeta.gradesErr ||
         state.deadlinesCached !== prevMeta.dlCached ||
         state.announcementsCached !== prevMeta.annCached ||
-        state.filesCached !== prevMeta.filesCached;
+        state.filesCached !== prevMeta.filesCached ||
+        state.gradesCached !== prevMeta.gradesCached;
 
       lastFeedSignatures = nextSignatures;
       lastFeedFetchMs = Date.now();
@@ -3136,6 +3698,12 @@
       const current = document.documentElement.getAttribute('data-theme');
       applyTheme(current === 'dark' ? 'light' : 'dark');
     });
+
+    if (els.btnGoGrades) {
+      els.btnGoGrades.addEventListener('click', () => {
+        setActiveView('grades');
+      });
+    }
 
     els.btnViewFlaggedAnns.addEventListener('click', () => {
       state.flaggedOnly = true;

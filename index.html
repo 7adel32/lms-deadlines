@@ -43,7 +43,7 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="./styles.css?v=32">
+  <link rel="stylesheet" href="./styles.css?v=33">
 </head>
 <body>
   <div class="chassis">
@@ -127,6 +127,16 @@
                 >
                   <span class="option-led" aria-hidden="true"></span>
                   <span id="view-opt-schedule">Schedule</span>
+                </button>
+                <button
+                  type="button"
+                  class="squishy-btn title-dropdown-option"
+                  role="option"
+                  aria-selected="false"
+                  data-view="grades"
+                >
+                  <span class="option-led" aria-hidden="true"></span>
+                  <span id="view-opt-grades">Grades</span>
                 </button>
               </div>
             </span>
@@ -310,6 +320,20 @@
         <button type="button" class="squishy-btn" id="btn-retry">Retry Feed</button>
       </div>
 
+      <!-- Post-Final-Exams Notice Banner (shown after the last final exam ends) -->
+      <section class="post-exams-banner is-hidden" id="post-exams-banner" aria-labelledby="post-exams-heading">
+        <div class="post-exams-banner-body">
+          <span class="heading-led heading-led-live" aria-hidden="true"></span>
+          <div class="post-exams-copy">
+            <h2 class="post-exams-heading" id="post-exams-heading">Final exams are complete</h2>
+            <p class="post-exams-desc" id="post-exams-desc">You can check whether final grades have come out on the Grades page.</p>
+          </div>
+        </div>
+        <button type="button" class="squishy-btn post-exams-action" id="btn-go-grades">
+          Open Grades
+        </button>
+      </section>
+
       <!-- Flagged Quiz / Exam Announcements Callout (Deadlines view) -->
       <section class="flagged-banner is-hidden" id="flagged-ann-banner" aria-labelledby="flagged-banner-heading">
         <div class="flagged-banner-header">
@@ -403,6 +427,26 @@
         <div class="subject-rows-grid" id="schedule-grid"></div>
       </section>
 
+      <!-- Course Grades Status Section -->
+      <section class="feed-section is-hidden" id="grades-section" aria-labelledby="grades-heading">
+        <div class="feed-header">
+          <h2 class="feed-heading" id="grades-heading">
+            <span class="heading-led heading-led-live" aria-hidden="true"></span>
+            <span id="grades-heading-text">Course Grades</span>
+          </h2>
+          <span class="feed-badge" id="grades-count-badge">0 marked</span>
+        </div>
+        <div class="gpa-status-banner is-hidden" id="grades-gpa-banner" role="status">
+          <span class="gpa-status-led" aria-hidden="true"></span>
+          <div class="gpa-status-copy">
+            <span class="gpa-status-title" id="grades-gpa-title">Term GPA</span>
+            <span class="gpa-status-desc" id="grades-gpa-desc"></span>
+          </div>
+          <span class="gpa-status-pill" id="grades-gpa-pill"></span>
+        </div>
+        <div class="files-courses-stack" id="grades-grid"></div>
+      </section>
+
       <!-- Empty Filter Result State -->
       <div class="empty-well is-hidden" id="empty-state">
         <div class="empty-title" id="empty-title">No matching deadlines</div>
@@ -465,6 +509,6 @@
     </div>
   </div>
 
-  <script src="./app.js?v=40" defer></script>
+  <script src="./app.js?v=42" defer></script>
 </body>
 </html>

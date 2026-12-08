@@ -1,10 +1,10 @@
-const CACHE_NAME = 'lms-board-v6';
+const CACHE_NAME = 'lms-board-v8';
 
 const PRECACHE_URLS = [
   './',
   './index.html',
-  './styles.css?v=32',
-  './app.js?v=40',
+  './styles.css?v=33',
+  './app.js?v=42',
   './manifest.json',
   './favicon.svg',
   './icon-192.png',
@@ -12,6 +12,7 @@ const PRECACHE_URLS = [
   './deadlines.json',
   './announcements.json',
   './files.json',
+  './grades.json',
 ];
 
 function getCacheKey(request) {

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-08T16:54:24Z",
+  "generated_at": "2026-12-08T20:51:39Z",
   "past_due_retention_days": 5,
   "courses": [
     {
@@ -58,8 +58,7 @@
       "course_full_name": "أساسيات الذكاء الاصطناعي 601 CSC_شعبة(231)نظري",
       "doctor": "د. عماد الحربي",
       "due_iso": "2026-12-13T20:59:00Z",
-      "accent_index": 0,
-      "lms_url": "https://lms.ut.edu.sa/ultra/redirect?redirectType=nautilus&courseId=_203638_1&contentId=_2980298_1&parentId=_2868579_1"
+      "accent_index": 0
     }
   ]
 }

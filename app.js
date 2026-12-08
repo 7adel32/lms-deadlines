@@ -3081,10 +3081,17 @@
     return haystack.includes(query);
   }
 
+  function isCourseFinalTaken(courseSlug, nowMs = Date.now()) {
+    const exam = STATIC_FINAL_EXAMS.find((e) => e.course_slug === courseSlug);
+    const thresholdMs = exam ? exam.endMs : LAST_FINAL_EXAM_END_MS;
+    return Number.isFinite(thresholdMs) && thresholdMs > 0 && nowMs > thresholdMs;
+  }
+
   function renderGradeCourseCardHtml(courseEval, staggerIndex) {
     const copy = tr();
     const accentClass = `accent-${courseEval.accent_index % 6}`;
     const isFinalOut = Boolean(courseEval.final_released);
+    const showFinalPill = isFinalOut || isCourseFinalTaken(courseEval.course_slug);
     const items = Array.isArray(courseEval.items) ? courseEval.items : [];
 
     let bodyHtml = '';
@@ -3128,6 +3135,13 @@
 
     const finalPillClass = isFinalOut ? 'is-released' : 'is-pending';
     const finalPillText = isFinalOut ? copy.finalGradeOut : copy.finalGradePending;
+    const finalPillHtml = showFinalPill
+      ? `
+          <span class="final-status-pill ${finalPillClass}">
+            <span class="final-status-led" aria-hidden="true"></span>
+            <span>${escapeHtml(finalPillText)}</span>
+          </span>`
+      : '';
     const footerRight = isFinalOut ? copy.edugateSource : copy.markedCount(items.length);
 
     return `
@@ -3139,11 +3153,7 @@
               <span class="course-code-inline">${escapeHtml(courseEval.course_code)}</span>
               <span class="course-short-inline" dir="auto">${escapeHtml(getCourseName(courseEval))}</span>
             </div>
-          </div>
-          <span class="final-status-pill ${finalPillClass}">
-            <span class="final-status-led" aria-hidden="true"></span>
-            <span>${escapeHtml(finalPillText)}</span>
-          </span>
+          </div>${finalPillHtml}
         </div>
 
         ${bodyHtml}

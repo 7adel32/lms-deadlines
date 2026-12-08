@@ -1,0 +1,171 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-08T06:05:00Z",
+  "edugate_updated_at": "2026-12-08T04:48:02Z",
+  "term_gpa_calculated": false,
+  "courses": [
+    {
+      "slug": "601-csc",
+      "code": "601 CSC",
+      "short_name": "أساسيات الذكاء الاصطناعي",
+      "section": "231",
+      "full_name": "أساسيات الذكاء الاصطناعي 601 CSC_شعبة(231)نظري",
+      "doctor": "د. عماد الحربي",
+      "accent_index": 0,
+      "short_name_en": "Fundamentals of Artificial Intelligence",
+      "doctor_en": "Dr. Emad Muteb R Alharbi"
+    },
+    {
+      "slug": "602-csc",
+      "code": "602 CSC",
+      "short_name": "الرياضيات الحاسوبية",
+      "section": "227",
+      "full_name": "الرياضيات الحاسوبية 602 CSC_شعبة(227)نظري",
+      "doctor": "د. محمد زيشان عالم",
+      "accent_index": 1,
+      "short_name_en": "Computational Mathematics",
+      "doctor_en": "Dr. Muhammad Zeshan Alam"
+    },
+    {
+      "slug": "605-csc",
+      "code": "605 CSC",
+      "short_name": "البرمجة المتقدمة وإطارات برمجة",
+      "section": "228",
+      "full_name": "البرمجة المتقدمة وإطارات برمجة 605 CSC_شعبة(228)نظري",
+      "doctor": "د. أحمد مباركي",
+      "accent_index": 2,
+      "short_name_en": "Advanced AI Programming and Frameworks",
+      "doctor_en": "Dr. Ahmed Ali Humod Mubaraki"
+    },
+    {
+      "slug": "608-csc",
+      "code": "608 CSC",
+      "short_name": "طرق بحث",
+      "section": "229",
+      "full_name": "طرق بحث 608 CSC_شعبة(229)نظري",
+      "doctor": "د. محمد الوكيل",
+      "accent_index": 3,
+      "short_name_en": "Research Methods",
+      "doctor_en": "Dr. Mohammed Mahmoud Ahmed Alwakeel"
+    }
+  ],
+  "course_evaluations": [
+    {
+      "course_slug": "601-csc",
+      "course_code": "601 CSC",
+      "course_short_name": "أساسيات الذكاء الاصطناعي",
+      "doctor": "د. عماد الحربي",
+      "accent_index": 0,
+      "final_released": false,
+      "marked_count": 2,
+      "items": [
+        {
+          "id": "bc7a605fb1d4",
+          "title": "Midterm",
+          "marked": true
+        },
+        {
+          "id": "f04a52c67504",
+          "title": "Project 1",
+          "marked": true
+        }
+      ],
+      "course_short_name_en": "Fundamentals of Artificial Intelligence",
+      "doctor_en": "Dr. Emad Muteb R Alharbi"
+    },
+    {
+      "course_slug": "602-csc",
+      "course_code": "602 CSC",
+      "course_short_name": "الرياضيات الحاسوبية",
+      "doctor": "د. محمد زيشان عالم",
+      "accent_index": 1,
+      "final_released": false,
+      "marked_count": 3,
+      "items": [
+        {
+          "id": "db5466f78a43",
+          "title": "Mid-term",
+          "marked": true
+        },
+        {
+          "id": "121f1824f7de",
+          "title": "New Assignment 9/26/26",
+          "marked": true
+        },
+        {
+          "id": "03bb2b57d03d",
+          "title": "QUIZ # 1",
+          "marked": true
+        }
+      ],
+      "course_short_name_en": "Computational Mathematics",
+      "doctor_en": "Dr. Muhammad Zeshan Alam"
+    },
+    {
+      "course_slug": "605-csc",
+      "course_code": "605 CSC",
+      "course_short_name": "البرمجة المتقدمة وإطارات برمجة",
+      "doctor": "د. أحمد مباركي",
+      "accent_index": 2,
+      "final_released": false,
+      "marked_count": 5,
+      "items": [
+        {
+          "id": "0fb242bccd47",
+          "title": "Exercie 2",
+          "marked": true
+        },
+        {
+          "id": "54c07aff63ed",
+          "title": "Exercies",
+          "marked": true
+        },
+        {
+          "id": "9fd3f4d18ce1",
+          "title": "Mid-Term Test",
+          "marked": true
+        },
+        {
+          "id": "28631b35532c",
+          "title": "Quiz 1",
+          "marked": true
+        },
+        {
+          "id": "5dd5b3fa58e9",
+          "title": "Quiz 2",
+          "marked": true
+        }
+      ],
+      "course_short_name_en": "Advanced AI Programming and Frameworks",
+      "doctor_en": "Dr. Ahmed Ali Humod Mubaraki"
+    },
+    {
+      "course_slug": "608-csc",
+      "course_code": "608 CSC",
+      "course_short_name": "طرق بحث",
+      "doctor": "د. محمد الوكيل",
+      "accent_index": 3,
+      "final_released": false,
+      "marked_count": 3,
+      "items": [
+        {
+          "id": "fe781b2f188c",
+          "title": "Paper 1 Report (15 Points)",
+          "marked": true
+        },
+        {
+          "id": "e462240f5335",
+          "title": "Paper 2 Report (15 Points)",
+          "marked": true
+        },
+        {
+          "id": "4aa3326bbeca",
+          "title": "Paper 3 Report (15 Points)",
+          "marked": true
+        }
+      ],
+      "course_short_name_en": "Research Methods",
+      "doctor_en": "Dr. Mohammed Mahmoud Ahmed Alwakeel"
+    }
+  ]
+}

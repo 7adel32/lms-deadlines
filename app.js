@@ -168,6 +168,7 @@
     announcements: [],
     fileTrees: [],
     gradeEvaluations: [],
+    rawGradesData: null,
     termGpaCalculated: false,
     finalExams: STATIC_FINAL_EXAMS,
     weeklySchedule: STATIC_WEEKLY_SCHEDULE,
@@ -1019,6 +1020,10 @@
   /* ------------------------------------------------------------------------
      Title Pull-Down View Switcher
      ------------------------------------------------------------------------ */
+  const customViews = new Map();
+  const afterRenderCallbacks = [];
+  const feedLoadedCallbacks = [];
+
   function parseViewFromHash() {
     const raw = (window.location.hash || '').replace(/^#/, '').trim().toLowerCase();
     if (raw === 'announcements') return 'announcements';
@@ -1026,6 +1031,7 @@
     if (raw === 'files') return 'files';
     if (raw === 'schedule') return 'schedule';
     if (raw === 'grades') return 'grades';
+    if (customViews.has(raw)) return raw;
     return 'deadlines';
   }
 
@@ -1041,7 +1047,43 @@
     const isFiles = state.activeView === 'files';
     const isSchedule = state.activeView === 'schedule';
     const isGrades = state.activeView === 'grades';
+    const customView = customViews.get(state.activeView) || null;
     const copy = tr();
+
+    if (customView && typeof customView.syncChrome === 'function') {
+      const chrome = customView.syncChrome(copy, state, els) || {};
+      els.viewMenuLabel.textContent = chrome.viewLabel || state.activeView;
+      document.title = chrome.pageTitle || chrome.viewLabel || document.title;
+      const options = els.viewMenuList.querySelectorAll('.title-dropdown-option');
+      for (const opt of options) {
+        const selected = opt.dataset.view === state.activeView;
+        opt.classList.toggle('is-active', selected);
+        opt.setAttribute('aria-selected', String(selected));
+      }
+      els.btnPastDue.classList.add('is-hidden');
+      els.btnFlaggedOnly.classList.add('is-hidden');
+      if (els.btnRecentFiles) els.btnRecentFiles.classList.add('is-hidden');
+      els.btnExportAll.classList.add('is-hidden');
+      els.searchLabel.textContent = chrome.searchLabel || copy.searchDeadlinesLabel;
+      els.searchInput.placeholder = chrome.searchPlaceholder || '';
+      els.statLabel1.textContent = chrome.stat1Label || '';
+      els.statSub1.textContent = chrome.stat1Sub || '';
+      els.statLabel2.textContent = chrome.stat2Label || '';
+      els.statSub2.textContent = chrome.stat2Sub || '';
+      els.statLabel3.textContent = chrome.stat3Label || '';
+      els.statSub3.textContent = chrome.stat3Sub || '';
+      els.statWell2.classList.toggle('lcd-well-warn', Boolean(chrome.stat2Warn));
+      els.statWell2.classList.toggle('lcd-well-accent', !chrome.stat2Warn);
+      for (const cv of customViews.values()) {
+        if (typeof cv.syncOptionLabel === 'function') cv.syncOptionLabel(copy, state);
+      }
+      updateFeedMetaChrome();
+      return;
+    }
+
+    for (const cv of customViews.values()) {
+      if (typeof cv.syncOptionLabel === 'function') cv.syncOptionLabel(copy, state);
+    }
     els.viewMenuLabel.textContent = isAnn
       ? copy.viewAnnouncements
       : isExams
@@ -1166,23 +1208,14 @@
               ? 'schedule'
               : view === 'grades'
                 ? 'grades'
-                : 'deadlines';
+                : customViews.has(view)
+                  ? view
+                  : 'deadlines';
     state.activeView = next;
     setViewMenuOpen(false);
     syncViewChrome();
     if (updateHash) {
-      const desiredHash =
-        next === 'announcements'
-          ? '#announcements'
-          : next === 'final-exams'
-            ? '#final-exams'
-            : next === 'files'
-              ? '#files'
-              : next === 'schedule'
-                ? '#schedule'
-                : next === 'grades'
-                  ? '#grades'
-                  : '#deadlines';
+      const desiredHash = `#${next}`;
       if (window.location.hash !== desiredHash) {
         try {
           window.history.replaceState(null, '', desiredHash);
@@ -1305,7 +1338,13 @@
     const isFiles = state.activeView === 'files';
     const isSchedule = state.activeView === 'schedule';
     const isGrades = state.activeView === 'grades';
+    const customView = customViews.get(state.activeView) || null;
     const copy = tr();
+    if (customView && typeof customView.updateMetaChrome === 'function') {
+      customView.updateMetaChrome(copy, state, els);
+      updateHeartbeatChrome();
+      return;
+    }
     if (isExams) {
       els.syncStatus.classList.remove('is-error');
       els.syncText.textContent = copy.fixedSchedule;
@@ -3273,10 +3312,42 @@
     }
   }
 
+  function hideBuiltInSections() {
+    els.flaggedAnnBanner.classList.add('is-hidden');
+    els.flaggedBannerList.innerHTML = '';
+    els.upcomingSection.classList.add('is-hidden');
+    els.upcomingGrid.innerHTML = '';
+    els.pastSection.classList.add('is-hidden');
+    els.pastGrid.innerHTML = '';
+    els.announcementsSection.classList.add('is-hidden');
+    els.announcementsGrid.innerHTML = '';
+    els.examsSection.classList.add('is-hidden');
+    els.examsGrid.innerHTML = '';
+    els.filesSection.classList.add('is-hidden');
+    els.filesGrid.innerHTML = '';
+    if (els.scheduleSection) {
+      els.scheduleSection.classList.add('is-hidden');
+      els.scheduleGrid.innerHTML = '';
+    }
+    if (els.gradesSection) {
+      els.gradesSection.classList.add('is-hidden');
+      els.gradesGrid.innerHTML = '';
+    }
+  }
+
   function renderAll() {
     updateFeedMetaChrome();
     updatePostExamsBanner();
-    if (state.activeView === 'announcements') {
+    for (const cv of customViews.values()) {
+      if (cv.sectionEl && state.activeView !== cv.id) {
+        cv.sectionEl.classList.add('is-hidden');
+      }
+    }
+    const customView = customViews.get(state.activeView) || null;
+    if (customView) {
+      hideBuiltInSections();
+      customView.render(state, els);
+    } else if (state.activeView === 'announcements') {
       renderAnnouncementsView();
     } else if (state.activeView === 'final-exams') {
       renderFinalExamsView();
@@ -3288,6 +3359,11 @@
       renderGradesView();
     } else {
       renderDeadlinesView();
+    }
+    for (const cb of afterRenderCallbacks) {
+      try {
+        cb(state, els);
+      } catch (e) {}
     }
     els.btnClearSearch.classList.toggle('is-hidden', !state.searchQuery);
   }
@@ -3556,6 +3632,7 @@
       if (gradesPayload) {
         const { data = {}, fromCache = false } = gradesPayload;
         state.gradesCached = fromCache;
+        state.rawGradesData = data;
         gradesCourses = Array.isArray(data.courses) ? data.courses : [];
         state.gradeEvaluations = Array.isArray(data.course_evaluations)
           ? data.course_evaluations
@@ -3565,6 +3642,7 @@
         state.gradesEdugateUpdatedAt = data.edugate_updated_at || null;
         state.gradesError = null;
       } else {
+        state.rawGradesData = null;
         state.gradeEvaluations = [];
         state.termGpaCalculated = false;
         state.gradesError =
@@ -3607,6 +3685,11 @@
         renderAll();
       } else {
         updateFeedMetaChrome();
+      }
+      for (const cb of feedLoadedCallbacks) {
+        try {
+          cb({ silent, contentChanged });
+        } catch (e) {}
       }
     } finally {
       feedRefreshInFlight = false;
@@ -3986,6 +4069,44 @@
     loadFeed();
     setInterval(tickCountdowns, 1000);
     setInterval(maybeRefreshFeed, AUTO_REFRESH_CHECK_MS);
+  }
+
+  if (SITE_CONFIG.allowExtensions === true) {
+    window.__LMS_APP_HOOK = {
+      config: SITE_CONFIG,
+      state,
+      els,
+      tr,
+      escapeHtml,
+      isSafeHttpUrl,
+      getCourseName,
+      getDoctorName,
+      getCourseSearchTerms,
+      formatAstTimestamp,
+      formatShortAstDate,
+      formatRelativeUpdated,
+      renderCourseChips,
+      fetchJsonFeed,
+      resolveFeedPayload,
+      setActiveView,
+      syncViewChrome,
+      renderAll,
+      registerView(viewDef) {
+        if (!viewDef || !viewDef.id) return;
+        customViews.set(viewDef.id, viewDef);
+        if (parseViewFromHash() === viewDef.id) {
+          state.activeView = viewDef.id;
+        }
+        syncViewChrome();
+        renderAll();
+      },
+      onAfterRender(fn) {
+        if (typeof fn === 'function') afterRenderCallbacks.push(fn);
+      },
+      onFeedLoaded(fn) {
+        if (typeof fn === 'function') feedLoadedCallbacks.push(fn);
+      },
+    };
   }
 
   init();

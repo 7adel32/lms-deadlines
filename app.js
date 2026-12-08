@@ -3083,8 +3083,8 @@
 
   function isCourseFinalTaken(courseSlug, nowMs = Date.now()) {
     const exam = STATIC_FINAL_EXAMS.find((e) => e.course_slug === courseSlug);
-    const thresholdMs = exam ? exam.endMs : LAST_FINAL_EXAM_END_MS;
-    return Number.isFinite(thresholdMs) && thresholdMs > 0 && nowMs > thresholdMs;
+    if (!exam) return false;
+    return Number.isFinite(exam.endMs) && exam.endMs > 0 && nowMs > exam.endMs;
   }
 
   function renderGradeCourseCardHtml(courseEval, staggerIndex) {

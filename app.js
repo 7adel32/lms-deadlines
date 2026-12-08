@@ -15,6 +15,14 @@
   const HEARTBEAT_OFFLINE_THRESHOLD_MS = HOUR_MS;
   const AUTO_REFRESH_INTERVAL_MS = 20 * MIN_MS;
   const AUTO_REFRESH_CHECK_MS = MIN_MS;
+  const SITE_CONFIG = window.LMS_SITE_CONFIG || {};
+  const FEED_URLS = {
+    deadlines: (SITE_CONFIG.feeds && SITE_CONFIG.feeds.deadlines) || './deadlines.json',
+    announcements: (SITE_CONFIG.feeds && SITE_CONFIG.feeds.announcements) || './announcements.json',
+    files: (SITE_CONFIG.feeds && SITE_CONFIG.feeds.files) || './files.json',
+    grades: (SITE_CONFIG.feeds && SITE_CONFIG.feeds.grades) || './grades.json',
+    heartbeat: (SITE_CONFIG.feeds && SITE_CONFIG.feeds.heartbeat) || HEARTBEAT_GIST_URL,
+  };
 
   // Static course final exams (fixed official schedule, never overwritten by LMS sync)
   const STATIC_FINAL_EXAMS = [
@@ -3443,11 +3451,11 @@
 
     try {
       const [dlRes, annRes, filesRes, gradesRes, hbRes] = await Promise.allSettled([
-        fetchJsonFeed('./deadlines.json'),
-        fetchJsonFeed('./announcements.json'),
-        fetchJsonFeed('./files.json'),
-        fetchJsonFeed('./grades.json'),
-        fetchJsonFeed(HEARTBEAT_GIST_URL),
+        fetchJsonFeed(FEED_URLS.deadlines),
+        fetchJsonFeed(FEED_URLS.announcements),
+        fetchJsonFeed(FEED_URLS.files),
+        fetchJsonFeed(FEED_URLS.grades),
+        fetchJsonFeed(FEED_URLS.heartbeat),
       ]);
 
       let dlCourses = [];

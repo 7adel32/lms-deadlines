@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-08T08:16:28Z",
+  "generated_at": "2026-12-08T09:00:18Z",
   "courses": [
     {
       "slug": "601-csc",
@@ -207,9 +207,108 @@
       "course_full_name": "الرياضيات الحاسوبية 602 CSC_شعبة(227)نظري",
       "doctor": "د. محمد زيشان عالم",
       "accent_index": 1,
-      "file_count": 0,
-      "folder_count": 0,
-      "items": []
+      "file_count": 11,
+      "folder_count": 3,
+      "items": [
+        {
+          "type": "folder",
+          "name": "New Assignment 11/24/26",
+          "file_count": 1,
+          "children": [
+            {
+              "type": "file",
+              "name": "Assignemtn # 2.pdf",
+              "url": "https://lms.ut.edu.sa/bbcswebdav/pid-5737941-dt-asiobject-rid-57425620_1/xid-57425620_1",
+              "mime": "application/pdf",
+              "modified_iso": "2026-11-25T07:07:51Z"
+            }
+          ]
+        },
+        {
+          "type": "folder",
+          "name": "New Assignment 9/26/26",
+          "file_count": 1,
+          "children": [
+            {
+              "type": "file",
+              "name": "Assignment # 1.pdf",
+              "url": "https://lms.ut.edu.sa/bbcswebdav/pid-5629671-dt-asiobject-rid-54684915_1/xid-54684915_1",
+              "mime": "application/pdf",
+              "modified_iso": "2026-11-24T07:39:46Z"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "Revision Final.pptx",
+          "url": "https://lms.ut.edu.sa/learn/api/public/v1/courses/_203640_1/contents/_2979783_1/attachments/_5417473_1/download",
+          "mime": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+          "modified_iso": "2026-12-07T07:26:35Z"
+        },
+        {
+          "type": "folder",
+          "name": "Lecture",
+          "file_count": 1,
+          "children": [
+            {
+              "type": "file",
+              "name": "Lecture_2_Linear_Algebra.pdf",
+              "url": "https://lms.ut.edu.sa/learn/api/public/v1/courses/_203640_1/contents/_2920189_1/attachments/_5087407_1/download",
+              "mime": "application/pdf",
+              "modified_iso": "2026-09-06T07:44:41Z"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "Lecture # 4.pdf",
+          "url": "https://lms.ut.edu.sa/learn/api/public/v1/courses/_203640_1/contents/_2968266_1/attachments/_5294011_1/download",
+          "mime": "application/pdf",
+          "modified_iso": "2026-12-07T07:26:32Z"
+        },
+        {
+          "type": "file",
+          "name": "Revision –Mid-term.pptx",
+          "url": "https://lms.ut.edu.sa/learn/api/public/v1/courses/_203640_1/contents/_2952889_1/attachments/_5202646_1/download",
+          "mime": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+          "modified_iso": "2026-12-07T07:26:32Z"
+        },
+        {
+          "type": "file",
+          "name": "Lecture # 5.pdf",
+          "url": "https://lms.ut.edu.sa/learn/api/public/v1/courses/_203640_1/contents/_2975775_1/attachments/_5360326_1/download",
+          "mime": "application/pdf",
+          "modified_iso": "2026-12-07T07:26:32Z"
+        },
+        {
+          "type": "file",
+          "name": "lecture 2 solution(1).docx",
+          "url": "https://lms.ut.edu.sa/learn/api/public/v1/courses/_203640_1/contents/_2938051_1/attachments/_5140004_1/download",
+          "mime": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          "modified_iso": "2026-12-07T07:26:32Z"
+        },
+        {
+          "type": "file",
+          "name": "lecture 2 solution.docx",
+          "url": "https://lms.ut.edu.sa/learn/api/public/v1/courses/_203640_1/contents/_2923003_1/attachments/_5093486_1/download",
+          "mime": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          "modified_iso": "2026-12-07T07:26:32Z"
+        },
+        {
+          "type": "file",
+          "name": "Lecture3.docx",
+          "url": "https://lms.ut.edu.sa/learn/api/public/v1/courses/_203640_1/contents/_2951551_1/attachments/_5196187_1/download",
+          "mime": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          "modified_iso": "2026-12-07T07:26:32Z"
+        },
+        {
+          "type": "file",
+          "name": "Lecture_3_Analytic_Geometry.pdf",
+          "url": "https://lms.ut.edu.sa/learn/api/public/v1/courses/_203640_1/contents/_2938037_1/attachments/_5139955_1/download",
+          "mime": "application/pdf",
+          "modified_iso": "2026-12-07T07:26:32Z"
+        }
+      ]
     },
     {
       "course_slug": "605-csc",
@@ -218,9 +317,115 @@
       "course_full_name": "البرمجة المتقدمة وإطارات برمجة 605 CSC_شعبة(228)نظري",
       "doctor": "د. أحمد مباركي",
       "accent_index": 2,
-      "file_count": 0,
-      "folder_count": 0,
-      "items": []
+      "file_count": 10,
+      "folder_count": 5,
+      "items": [
+        {
+          "type": "file",
+          "name": "CSC 605.pdf",
+          "url": "https://lms.ut.edu.sa/learn/api/public/v1/courses/_203644_1/contents/_2912748_1/attachments/_5078439_1/download",
+          "mime": "application/pdf",
+          "modified_iso": "2026-09-01T09:06:00Z"
+        },
+        {
+          "type": "file",
+          "name": "Lecture_1.ipynb",
+          "url": "https://lms.ut.edu.sa/learn/api/public/v1/courses/_203644_1/contents/_2890942_1/attachments/_5068416_1/download",
+          "mime": "application/octet-stream",
+          "modified_iso": "2026-09-01T09:05:57Z"
+        },
+        {
+          "type": "folder",
+          "name": "Course Material",
+          "file_count": 1,
+          "children": [
+            {
+              "type": "file",
+              "name": "CSC605.zip",
+              "url": "https://lms.ut.edu.sa/learn/api/public/v1/courses/_203644_1/contents/_2915884_1/attachments/_5082128_1/download",
+              "mime": "application/zip",
+              "modified_iso": "2026-09-03T07:54:25Z"
+            }
+          ]
+        },
+        {
+          "type": "folder",
+          "name": "Quiz 1",
+          "file_count": 1,
+          "children": [
+            {
+              "type": "file",
+              "name": "CSC605_Quiz1.ipynb",
+              "url": "https://lms.ut.edu.sa/bbcswebdav/pid-5600698-dt-asiobject-rid-53928549_1/xid-53928549_1",
+              "mime": "application/octet-stream",
+              "modified_iso": "2026-09-08T14:07:02Z"
+            }
+          ]
+        },
+        {
+          "type": "folder",
+          "name": "Exercies",
+          "file_count": 1,
+          "children": [
+            {
+              "type": "file",
+              "name": "Python_Collections_and_If_Exercises.ipynb",
+              "url": "https://lms.ut.edu.sa/bbcswebdav/pid-5614941-dt-asiobject-rid-54271692_1/xid-54271692_1",
+              "mime": "application/octet-stream",
+              "modified_iso": "2026-09-15T20:52:56Z"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "python_exercise 2.ipynb",
+          "url": "https://lms.ut.edu.sa/learn/api/public/v1/courses/_203644_1/contents/_2936604_1/attachments/_5134175_1/download",
+          "mime": "application/octet-stream",
+          "modified_iso": "2026-09-22T14:09:16Z"
+        },
+        {
+          "type": "file",
+          "name": "Mock_Midterm_Python_NumPy_YourName.ipynb",
+          "url": "https://lms.ut.edu.sa/learn/api/public/v1/courses/_203644_1/contents/_2949279_1/attachments/_5182797_1/download",
+          "mime": "application/octet-stream",
+          "modified_iso": "2026-10-07T07:00:43Z"
+        },
+        {
+          "type": "folder",
+          "name": "Project",
+          "file_count": 1,
+          "children": [
+            {
+              "type": "file",
+              "name": "Traffic_Sign_Visibility_Audit_Project.pdf",
+              "url": "https://lms.ut.edu.sa/bbcswebdav/pid-5664514-dt-asiobject-rid-56030334_1/xid-56030334_1",
+              "mime": "application/pdf",
+              "modified_iso": "2026-10-27T17:04:27Z"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "numpy_lab_checklist_q.ipynb",
+          "url": "https://lms.ut.edu.sa/learn/api/public/v1/courses/_203644_1/contents/_2961151_1/attachments/_5249589_1/download",
+          "mime": "application/octet-stream",
+          "modified_iso": "2026-10-28T08:07:50Z"
+        },
+        {
+          "type": "folder",
+          "name": "Exercie 2",
+          "file_count": 1,
+          "children": [
+            {
+              "type": "file",
+              "name": "CSC605_Exercie 2.pdf",
+              "url": "https://lms.ut.edu.sa/bbcswebdav/pid-5688521-dt-asiobject-rid-56367462_1/xid-56367462_1",
+              "mime": "application/pdf",
+              "modified_iso": "2026-11-03T13:50:42Z"
+            }
+          ]
+        }
+      ]
     },
     {
       "course_slug": "608-csc",

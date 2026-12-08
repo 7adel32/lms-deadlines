@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-08T06:05:00Z",
-  "edugate_updated_at": "2026-12-08T04:48:02Z",
+  "generated_at": "2026-12-08T16:54:24Z",
+  "edugate_updated_at": "2026-12-08T16:50:40Z",
   "term_gpa_calculated": false,
   "courses": [
     {
@@ -108,7 +108,7 @@
       "doctor": "د. أحمد مباركي",
       "accent_index": 2,
       "final_released": false,
-      "marked_count": 5,
+      "marked_count": 6,
       "items": [
         {
           "id": "0fb242bccd47",
@@ -123,6 +123,11 @@
         {
           "id": "9fd3f4d18ce1",
           "title": "Mid-Term Test",
+          "marked": true
+        },
+        {
+          "id": "efaed7b19105",
+          "title": "Project",
           "marked": true
         },
         {

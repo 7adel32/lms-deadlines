@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-08T09:00:18Z",
+  "generated_at": "2026-12-08T16:54:24Z",
   "courses": [
     {
       "slug": "601-csc",
@@ -48,6 +48,21 @@
     }
   ],
   "announcements": [
+    {
+      "id": "e5afc5469123",
+      "title": "The quiz is now open on Blackboard. You can take it at any time from now until Sunday, 13 December 2026, 11:59 PM. After that, the quiz will no longer be…",
+      "body": "Dear Students,\n\nThe quiz is now open on Blackboard. You can take it at any time from now until Sunday, 13 December 2026, 11:59 PM. After that, the quiz will no longer be available, so please do not leave it to the last minute.\n\nImportant notes\n\n- Questions: 10 multiple-choice questions, selected randomly from a question bank, so each student receives a different set\n\n- Points: 1 per question (10 points total)\n\n- Time limit: 20 minutes from the moment you start. The quiz submits automatically when time runs out.\n\n- Attempts: ONE attempt only\n\n- Start the quiz at least 20 minutes before the Sunday deadline; the timer will not extend past 11:59 PM.\n\n- Make sure you have a stable internet connection before you begin; the timer does not pause if you disconnect.\n\n- Do not open the quiz until you are ready to complete it in one sitting.\n\nDr Emad Alharbi",
+      "course_slug": "601-csc",
+      "course_code": "601 CSC",
+      "course_short_name": "أساسيات الذكاء الاصطناعي",
+      "course_full_name": "أساسيات الذكاء الاصطناعي 601 CSC_شعبة(231)نظري",
+      "doctor": "د. عماد الحربي",
+      "posted_iso": "2026-12-08T16:41:54Z",
+      "accent_index": 0,
+      "kind": "course_message",
+      "links": [],
+      "attachments": []
+    },
     {
       "id": "006213408196",
       "title": "Please note a correction to the previously circulated Master's Program final examination schedule.",

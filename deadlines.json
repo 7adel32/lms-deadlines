@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-08T06:05:00Z",
+  "generated_at": "2026-12-08T16:54:24Z",
   "past_due_retention_days": 5,
   "courses": [
     {
@@ -48,5 +48,18 @@
       "doctor_en": "Dr. Mohammed Mahmoud Ahmed Alwakeel"
     }
   ],
-  "deadlines": []
+  "deadlines": [
+    {
+      "id": "8a374530a4dd",
+      "title": "Quiz",
+      "course_slug": "601-csc",
+      "course_code": "601 CSC",
+      "course_short_name": "أساسيات الذكاء الاصطناعي",
+      "course_full_name": "أساسيات الذكاء الاصطناعي 601 CSC_شعبة(231)نظري",
+      "doctor": "د. عماد الحربي",
+      "due_iso": "2026-12-13T20:59:00Z",
+      "accent_index": 0,
+      "lms_url": "https://lms.ut.edu.sa/ultra/redirect?redirectType=nautilus&courseId=_203638_1&contentId=_2980298_1&parentId=_2868579_1"
+    }
+  ]
 }

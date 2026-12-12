@@ -1290,6 +1290,15 @@
   }
 
   function getActiveGeneratedAt() {
+    // Custom views (private extensions) may expose their own freshness stamp;
+    // the 1s ticker re-reads this every second, so the sync pill stays honest.
+    const cv = customViews.get(state.activeView);
+    if (cv && typeof cv.getGeneratedAt === 'function') {
+      try {
+        const cvStamp = cv.getGeneratedAt();
+        if (cvStamp) return cvStamp;
+      } catch (e) {}
+    }
     if (state.activeView === 'announcements') {
       return state.announcementsGeneratedAt || state.deadlinesGeneratedAt;
     }

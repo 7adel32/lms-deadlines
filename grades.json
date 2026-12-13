@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-08T16:54:24Z",
-  "edugate_updated_at": "2026-12-08T16:50:40Z",
+  "generated_at": "2026-12-13T12:34:09Z",
+  "edugate_updated_at": "2026-12-13T09:18:38Z",
   "term_gpa_calculated": false,
   "courses": [
     {
@@ -57,7 +57,7 @@
       "doctor": "د. عماد الحربي",
       "accent_index": 0,
       "final_released": false,
-      "marked_count": 2,
+      "marked_count": 3,
       "items": [
         {
           "id": "bc7a605fb1d4",
@@ -67,6 +67,11 @@
         {
           "id": "f04a52c67504",
           "title": "Project 1",
+          "marked": true
+        },
+        {
+          "id": "1615ebfaaeff",
+          "title": "Quiz",
           "marked": true
         }
       ],

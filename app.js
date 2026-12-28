@@ -441,18 +441,6 @@
       emptyGradesTitle: 'No matching courses',
       emptyGradesFiltered: 'No courses or marked items match the selected filter.',
       emptyGradesDefault: 'No grade status data is currently synced.',
-      footerExams: 'Official final exam schedule · 16:30 – 18:30',
-      footerSchedule: 'Weekly class timetable · Sun–Wed · 5:00 PM – 7:30 PM',
-      footerGradesWithDate: (stamp) => `Last change: ${stamp} · Marked status & EduGate release indicators only`,
-      footerGradesDefault: 'Marked status & EduGate final-grade release indicators only',
-      footerAnnsWithDate: (stamp) => `Last change: ${stamp} · Current-term course announcements`,
-      footerFilesWithDate: (stamp) =>
-        `Last change: ${stamp} · Direct Blackboard links (requires LMS sign-in)`,
-      footerDeadlinesWithDate: (stamp, days) =>
-        `Last change: ${stamp} · Retention: ${days} days past due`,
-      footerAnnsDefault: 'Current-term course announcements',
-      footerFilesDefault: 'Direct Blackboard links (requires LMS sign-in)',
-      footerDeadlinesDefault: (days) => `Retention window: ${days} days past due`,
     },
     ar: {
       titlePrefix: 'المقررات',
@@ -662,18 +650,6 @@
       emptyGradesTitle: 'لا توجد مقررات مطابقة',
       emptyGradesFiltered: 'لا توجد مقررات أو تقييمات مرصودة تطابق التصفية المحددة.',
       emptyGradesDefault: 'لا توجد بيانات لحالة الدرجات حالياً.',
-      footerExams: 'جدول الاختبارات النهائية الرسمي · 16:30 – 18:30',
-      footerSchedule: 'الجدول الدراسي الأسبوعي · الأحد–الأربعاء · 5:00 م – 7:30 م',
-      footerGradesWithDate: (stamp) => `آخر تحديث: ${stamp} · حالة الرصد وصدور النتائج فقط`,
-      footerGradesDefault: 'حالة الرصد وصدور النتائج النهائية فقط',
-      footerAnnsWithDate: (stamp) => `آخر تحديث: ${stamp} · إعلانات المقررات للفصل الحالي`,
-      footerFilesWithDate: (stamp) =>
-        `آخر تحديث: ${stamp} · روابط مباشرة للبلاكبورد (يتطلب تسجيل الدخول)`,
-      footerDeadlinesWithDate: (stamp, days) =>
-        `آخر تحديث: ${stamp} · حفظ المتأخر: ${days} أيام`,
-      footerAnnsDefault: 'إعلانات المقررات للفصل الحالي',
-      footerFilesDefault: 'روابط مباشرة للبلاكبورد (يتطلب تسجيل الدخول)',
-      footerDeadlinesDefault: (days) => `مدة حفظ المواعيد المتأخرة: ${days} أيام`,
     },
   };
 
@@ -823,7 +799,6 @@
     emptyTitle: document.getElementById('empty-title'),
     emptyDesc: document.getElementById('empty-desc'),
     btnResetFilters: document.getElementById('btn-reset-filters'),
-    footerSyncMeta: document.getElementById('footer-sync-meta'),
     annModal: document.getElementById('ann-modal'),
     annModalDialog: document.getElementById('ann-modal-dialog'),
     annModalCode: document.getElementById('ann-modal-code'),
@@ -1357,14 +1332,12 @@
     if (isExams) {
       els.syncStatus.classList.remove('is-error');
       els.syncText.textContent = copy.fixedSchedule;
-      els.footerSyncMeta.textContent = copy.footerExams;
       updateHeartbeatChrome();
       return;
     }
     if (isSchedule) {
       els.syncStatus.classList.remove('is-error');
       els.syncText.textContent = copy.termBadge;
-      els.footerSyncMeta.textContent = copy.footerSchedule;
       updateHeartbeatChrome();
       return;
     }
@@ -1400,30 +1373,6 @@
     }
 
     updateHeartbeatChrome();
-
-    if (genAt && !Number.isNaN(Date.parse(genAt))) {
-      const stamp = formatAstTimestamp(Date.parse(genAt));
-      if (isAnn) {
-        els.footerSyncMeta.textContent = copy.footerAnnsWithDate(stamp);
-      } else if (isFiles) {
-        els.footerSyncMeta.textContent = copy.footerFilesWithDate(stamp);
-      } else if (isGrades) {
-        els.footerSyncMeta.textContent = copy.footerGradesWithDate(stamp);
-      } else {
-        els.footerSyncMeta.textContent = copy.footerDeadlinesWithDate(
-          stamp,
-          state.deadlinesRetentionDays
-        );
-      }
-    } else {
-      els.footerSyncMeta.textContent = isAnn
-        ? copy.footerAnnsDefault
-        : isFiles
-          ? copy.footerFilesDefault
-          : isGrades
-            ? copy.footerGradesDefault
-            : copy.footerDeadlinesDefault(state.deadlinesRetentionDays);
-    }
   }
 
   function pad2(n) {

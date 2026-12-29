@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-28T11:29:01Z",
-  "edugate_updated_at": "2026-12-28T11:29:01Z",
-  "term_gpa_calculated": true,
+  "generated_at": "2026-12-29T14:20:15Z",
+  "edugate_updated_at": "2026-12-29T14:20:15Z",
+  "term_gpa_calculated": false,
   "courses": [
     {
       "slug": "601-csc",

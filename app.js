@@ -24,6 +24,554 @@
     heartbeat: (SITE_CONFIG.feeds && SITE_CONFIG.feeds.heartbeat) || HEARTBEAT_GIST_URL,
   };
 
+  /* Client-side & server-backed memory framework (LMSStore):
+     - On public static pages (stateStorage !== 'server'), stores namespaced
+       JSON maps in localStorage under lms_store_v1:<scope>:<ns> with
+       device-classed 'prefs' mirrored to legacy FOUC keys.
+     - On authenticated server-backed portals (stateStorage === 'server'),
+       keeps ZERO user state/seen/filters in localStorage (strictly in-memory
+       hydrated from GET /api/me and persisted via the server adapter); ONLY
+       the minimal FOUC hints (lms_deadlines_lang, lms_deadlines_theme) touch
+       localStorage.
+     - Supports revision-aware seen tracking, cold-start baseline seeding,
+       and never throws on corrupt JSON, serialization errors, or quota limits. */
+  /* LMS-STORE:BEGIN */
+  const LMSStore = (() => {
+    const VERSION = 1;
+    const ROOT = `lms_store_v${VERSION}`;
+    const LEGACY_KEYS = { lang: 'lms_deadlines_lang', theme: 'lms_deadlines_theme' };
+    const SEEN_MAX_AGE_MS = 210 * 24 * 60 * 60 * 1000;
+    const SEEN_MAX_COUNT = 1000;
+    const SERVER_MODE =
+      typeof window !== 'undefined' &&
+      window.LMS_SITE_CONFIG &&
+      window.LMS_SITE_CONFIG.stateStorage === 'server';
+
+    let personId = null;
+    let serverHydrated = !SERVER_MODE;
+    let serverAdapter = null;
+    const personListeners = [];
+    const changeListeners = [];
+    const readyListeners = [];
+    const memFallback = new Map();
+    const dirtyMemKeys = new Set();
+    const serverNamespaces = new Map();
+    const serverSeen = new Map();
+
+    function lsAvailable() {
+      try {
+        return typeof window !== 'undefined' && !!window.localStorage;
+      } catch (e) {
+        return false;
+      }
+    }
+    function rawGet(k) {
+      if (dirtyMemKeys.has(k) && memFallback.has(k)) {
+        return memFallback.get(k);
+      }
+      try {
+        if (lsAvailable()) {
+          const v = window.localStorage.getItem(k);
+          if (v !== null) return v;
+        }
+      } catch (e) {}
+      return memFallback.has(k) ? memFallback.get(k) : null;
+    }
+    function rawSet(k, v) {
+      memFallback.set(k, v);
+      try {
+        if (lsAvailable()) {
+          window.localStorage.setItem(k, v);
+          dirtyMemKeys.delete(k);
+          return true;
+        }
+      } catch (e) {
+        dirtyMemKeys.add(k);
+        return false;
+      }
+      dirtyMemKeys.add(k);
+      return false;
+    }
+    function rawDel(k) {
+      memFallback.delete(k);
+      dirtyMemKeys.delete(k);
+      try {
+        if (lsAvailable()) window.localStorage.removeItem(k);
+      } catch (e) {}
+    }
+    function rawKeysWith(prefix) {
+      const out = [];
+      try {
+        if (lsAvailable()) {
+          for (let i = 0; i < window.localStorage.length; i += 1) {
+            const k = window.localStorage.key(i);
+            if (k && k.startsWith(prefix)) out.push(k);
+          }
+        }
+      } catch (e) {}
+      for (const k of memFallback.keys()) {
+        if (k.startsWith(prefix) && !out.includes(k)) out.push(k);
+      }
+      return out;
+    }
+
+    function createNullMap(src) {
+      const out = Object.create(null);
+      if (src && typeof src === 'object' && !Array.isArray(src)) {
+        for (const k of Object.keys(src)) out[k] = src[k];
+      }
+      return out;
+    }
+    function normalizePerson(id) {
+      if (typeof id !== 'string') return null;
+      const trimmed = id.trim().toLowerCase();
+      return trimmed ? encodeURIComponent(trimmed) : null;
+    }
+    function scopeTag() {
+      return personId ? `person:${personId}` : 'device';
+    }
+    function mapKey(tag, ns) {
+      return `${ROOT}:${tag}:${ns}`;
+    }
+    function effectiveTag(ns) {
+      return ns === 'prefs' ? 'device' : scopeTag();
+    }
+    function emitChange(info) {
+      for (const fn of changeListeners) {
+        try { fn(info); } catch (e) {}
+      }
+    }
+    function emitReady() {
+      for (const fn of readyListeners) {
+        try { fn(personId); } catch (e) {}
+      }
+    }
+    function safeStringify(val) {
+      try {
+        return JSON.stringify(val);
+      } catch (e) {
+        return null;
+      }
+    }
+    function isValidPref(key, val) {
+      if (key === 'lang') return val === 'ar' || val === 'en';
+      if (key === 'theme') return val === 'dark' || val === 'light';
+      return false;
+    }
+    function syncLegacyPrefMirror(map) {
+      if (isValidPref('lang', map.lang)) rawSet(LEGACY_KEYS.lang, map.lang);
+      else rawDel(LEGACY_KEYS.lang);
+      if (isValidPref('theme', map.theme)) rawSet(LEGACY_KEYS.theme, map.theme);
+      else rawDel(LEGACY_KEYS.theme);
+    }
+    function readMap(tag, ns) {
+      if (SERVER_MODE && ns === 'prefs') {
+        const out = createNullMap();
+        const lang = rawGet(LEGACY_KEYS.lang);
+        const theme = rawGet(LEGACY_KEYS.theme);
+        if (isValidPref('lang', lang)) out.lang = lang;
+        if (isValidPref('theme', theme)) out.theme = theme;
+        return out;
+      }
+      if (SERVER_MODE) {
+        const existing = serverNamespaces.get(ns);
+        return createNullMap(existing || null);
+      }
+      const raw = rawGet(mapKey(tag, ns));
+      if (!raw) return createNullMap();
+      try {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          return createNullMap(parsed);
+        }
+      } catch (e) {}
+      return createNullMap();
+    }
+    function writeMap(tag, ns, map) {
+      if (SERVER_MODE && ns === 'prefs') {
+        syncLegacyPrefMirror(map);
+        return true;
+      }
+      if (SERVER_MODE) {
+        serverNamespaces.set(ns, createNullMap(map));
+        return true;
+      }
+      const encoded = safeStringify(map);
+      if (encoded === null) return false;
+      rawSet(mapKey(tag, ns), encoded);
+      if (tag === 'device' && ns === 'prefs') {
+        syncLegacyPrefMirror(map);
+      }
+      return true;
+    }
+
+    function normalizeSeenEntry(rawVal) {
+      if (Number.isFinite(rawVal)) {
+        return { ts: Number(rawVal), rev: '' };
+      }
+      if (rawVal && typeof rawVal === 'object' && Number.isFinite(rawVal.ts)) {
+        return { ts: Number(rawVal.ts), rev: typeof rawVal.rev === 'string' ? rawVal.rev : '' };
+      }
+      return null;
+    }
+    function seenNamespace(kind) {
+      return `seen:${String(kind)}`;
+    }
+    function readSeenMapRaw(kind) {
+      const k = String(kind);
+      if (SERVER_MODE) {
+        const bucket = serverSeen.get(k);
+        return createNullMap(bucket || null);
+      }
+      const ns = seenNamespace(k);
+      return readMap(effectiveTag(ns), ns);
+    }
+    function pruneSeenMapObj(map, now) {
+      const cutoff = now - SEEN_MAX_AGE_MS;
+      const entries = [];
+      for (const id of Object.keys(map)) {
+        const norm = normalizeSeenEntry(map[id]);
+        if (!norm || norm.ts < cutoff) continue;
+        entries.push([id, norm]);
+      }
+      entries.sort((a, b) => b[1].ts - a[1].ts);
+      const capped = entries.length > SEEN_MAX_COUNT ? entries.slice(0, SEEN_MAX_COUNT) : entries;
+      const pruned = createNullMap();
+      for (const [id, norm] of capped) pruned[id] = norm;
+      return pruned;
+    }
+
+    function get(ns, key, fallback) {
+      if (typeof ns !== 'string' || typeof key !== 'string') return fallback === undefined ? null : fallback;
+      const map = readMap(effectiveTag(ns), ns);
+      if (Object.prototype.hasOwnProperty.call(map, key)) return map[key];
+      return fallback === undefined ? null : fallback;
+    }
+    function set(ns, key, value) {
+      if (typeof ns !== 'string' || typeof key !== 'string' || value === undefined) return false;
+      if (SERVER_MODE && ns !== 'prefs' && !serverHydrated) return false;
+      const tag = effectiveTag(ns);
+      const map = readMap(tag, ns);
+      map[key] = value;
+      const ok = writeMap(tag, ns, map);
+      if (!ok) return false;
+      if (SERVER_MODE && ns !== 'prefs' && serverAdapter && typeof serverAdapter.patchNamespace === 'function') {
+        try { serverAdapter.patchNamespace(ns, { [key]: value }); } catch (e) {}
+      }
+      emitChange({ type: 'set', ns, key, value });
+      return true;
+    }
+    function remove(ns, key) {
+      if (typeof ns !== 'string' || typeof key !== 'string') return false;
+      if (SERVER_MODE && ns !== 'prefs' && !serverHydrated) return false;
+      const tag = effectiveTag(ns);
+      const map = readMap(tag, ns);
+      if (!Object.prototype.hasOwnProperty.call(map, key)) return false;
+      delete map[key];
+      const ok = writeMap(tag, ns, map);
+      if (!ok) return false;
+      if (SERVER_MODE && ns !== 'prefs' && serverAdapter && typeof serverAdapter.patchNamespace === 'function') {
+        try { serverAdapter.patchNamespace(ns, { [key]: null }); } catch (e) {}
+      }
+      emitChange({ type: 'remove', ns, key });
+      return true;
+    }
+
+    function markSeenBatch(kind, items) {
+      if (!kind || !Array.isArray(items) || items.length === 0) return 0;
+      if (SERVER_MODE && !serverHydrated) return 0;
+      const k = String(kind);
+      const now = Date.now();
+      const cutoff = now - SEEN_MAX_AGE_MS;
+      const map = readSeenMapRaw(k);
+      const adapterItems = [];
+      let accepted = 0;
+
+      for (const raw of items) {
+        let id = '';
+        let entryTs = now;
+        let rev = '';
+        if (raw && typeof raw === 'object') {
+          if (raw.id === null || raw.id === undefined || raw.id === '') continue;
+          id = String(raw.id);
+          entryTs = Number.isFinite(raw.ts) ? Number(raw.ts) : now;
+          rev = typeof raw.rev === 'string' ? raw.rev : '';
+        } else if (raw !== null && raw !== undefined && raw !== '') {
+          id = String(raw);
+        } else {
+          continue;
+        }
+        if (entryTs < cutoff) continue;
+        map[id] = { ts: entryTs, rev };
+        adapterItems.push({ id, ts: entryTs, rev });
+        accepted += 1;
+      }
+
+      if (accepted === 0) return 0;
+      const pruned = pruneSeenMapObj(map, now);
+      if (SERVER_MODE) {
+        serverSeen.set(k, pruned);
+        if (serverAdapter && typeof serverAdapter.markSeenBatch === 'function') {
+          try { serverAdapter.markSeenBatch(k, adapterItems); } catch (e) {}
+        }
+      } else {
+        const ns = seenNamespace(k);
+        if (!writeMap(effectiveTag(ns), ns, pruned)) return 0;
+      }
+      emitChange({ type: 'seen', kind: k, count: accepted });
+      return accepted;
+    }
+    function markSeen(kind, id, ts, rev) {
+      if (!kind || id === null || id === undefined || id === '') return false;
+      const item = { id: String(id), ts: Number.isFinite(ts) ? Number(ts) : Date.now(), rev: typeof rev === 'string' ? rev : '' };
+      return markSeenBatch(kind, [item]) > 0;
+    }
+    function getSeen(kind, id) {
+      if (!kind || id === null || id === undefined || id === '') return null;
+      const map = readSeenMapRaw(kind);
+      const key = String(id);
+      if (!Object.prototype.hasOwnProperty.call(map, key)) return null;
+      const norm = normalizeSeenEntry(map[key]);
+      if (!norm || norm.ts < Date.now() - SEEN_MAX_AGE_MS) return null;
+      return norm;
+    }
+    function getSeenMap(kind) {
+      const out = createNullMap();
+      if (!kind) return out;
+      const now = Date.now();
+      const cutoff = now - SEEN_MAX_AGE_MS;
+      const map = readSeenMapRaw(kind);
+      for (const id of Object.keys(map)) {
+        const norm = normalizeSeenEntry(map[id]);
+        if (norm && norm.ts >= cutoff) out[id] = norm;
+      }
+      return out;
+    }
+    function isSeen(kind, id) {
+      return getSeen(kind, id) !== null;
+    }
+    function seenIds(kind, limit) {
+      if (!kind) return [];
+      const valid = getSeenMap(kind);
+      const entries = Object.keys(valid).map((id) => [id, valid[id].ts]);
+      entries.sort((a, b) => b[1] - a[1]);
+      const capped = Number.isFinite(limit) && limit > 0 ? entries.slice(0, limit) : entries;
+      return capped.map((pair) => pair[0]);
+    }
+    function isSeenMetaReady(kind) {
+      if (!kind) return false;
+      if (SERVER_MODE && !serverHydrated) return false;
+      return Boolean(get('seen_meta', String(kind)));
+    }
+    function initSeenBaseline(kind, entries) {
+      if (!kind) return false;
+      if (SERVER_MODE && !serverHydrated) return false;
+      const k = String(kind);
+      if (get('seen_meta', k)) return true;
+      if (Array.isArray(entries) && entries.length > 0) {
+        markSeenBatch(k, entries);
+      }
+      return set('seen_meta', k, Date.now());
+    }
+    function isItemNew(kind, id, rev) {
+      if (!isSeenMetaReady(kind)) return false;
+      const seen = getSeen(kind, id);
+      if (!seen) return true;
+      if (rev && seen.rev !== String(rev)) return true;
+      return false;
+    }
+
+    function setPerson(id) {
+      const next = normalizePerson(id);
+      if (next === personId) return personId;
+      personId = next;
+      for (const fn of personListeners) {
+        try { fn(personId); } catch (e) {}
+      }
+      return personId;
+    }
+    function getPerson() {
+      return personId;
+    }
+    function onPersonChange(fn) {
+      if (typeof fn !== 'function') return () => {};
+      personListeners.push(fn);
+      return () => {
+        const idx = personListeners.indexOf(fn);
+        if (idx >= 0) personListeners.splice(idx, 1);
+      };
+    }
+    function onChange(fn) {
+      if (typeof fn !== 'function') return () => {};
+      changeListeners.push(fn);
+      return () => {
+        const idx = changeListeners.indexOf(fn);
+        if (idx >= 0) changeListeners.splice(idx, 1);
+      };
+    }
+    function onReady(fn) {
+      if (typeof fn !== 'function') return () => {};
+      if (!SERVER_MODE || serverHydrated) {
+        try { fn(personId); } catch (e) {}
+        return () => {};
+      }
+      readyListeners.push(fn);
+      return () => {
+        const idx = readyListeners.indexOf(fn);
+        if (idx >= 0) readyListeners.splice(idx, 1);
+      };
+    }
+    function isReady() {
+      return !SERVER_MODE || serverHydrated;
+    }
+    function setServerAdapter(adapter) {
+      serverAdapter = adapter || null;
+    }
+    function hydrateServerState(bundle) {
+      if (!SERVER_MODE) return false;
+      serverNamespaces.clear();
+      serverSeen.clear();
+      const nsObj = bundle && typeof bundle.namespaces === 'object' ? bundle.namespaces : {};
+      for (const ns of Object.keys(nsObj)) {
+        if (nsObj[ns] && typeof nsObj[ns] === 'object' && !Array.isArray(nsObj[ns])) {
+          serverNamespaces.set(ns, createNullMap(nsObj[ns]));
+        }
+      }
+      const seenObj = bundle && typeof bundle.seen === 'object' ? bundle.seen : {};
+      const now = Date.now();
+      for (const kind of Object.keys(seenObj)) {
+        if (seenObj[kind] && typeof seenObj[kind] === 'object' && !Array.isArray(seenObj[kind])) {
+          serverSeen.set(kind, pruneSeenMapObj(createNullMap(seenObj[kind]), now));
+        }
+      }
+      serverHydrated = true;
+      emitReady();
+      emitChange({ type: 'hydrate' });
+      return true;
+    }
+    function purgeEdgeLocalStorage() {
+      let wiped = 0;
+      try {
+        if (lsAvailable()) {
+          const keys = [];
+          for (let i = 0; i < window.localStorage.length; i += 1) {
+            const k = window.localStorage.key(i);
+            if (k && (k.startsWith('lms_backup_') || k.startsWith(`${ROOT}:`))) keys.push(k);
+          }
+          for (const k of keys) {
+            rawDel(k);
+            wiped += 1;
+          }
+        }
+      } catch (e) {}
+      return wiped;
+    }
+    function clearPersonScope() {
+      if (SERVER_MODE) {
+        serverNamespaces.clear();
+        serverSeen.clear();
+        serverHydrated = false;
+        personId = null;
+        for (const fn of personListeners) {
+          try { fn(personId); } catch (e) {}
+        }
+        return 0;
+      }
+      if (!personId) return 0;
+      const prefix = `${ROOT}:person:${personId}:`;
+      let wiped = 0;
+      for (const k of rawKeysWith(prefix)) {
+        rawDel(k);
+        wiped += 1;
+      }
+      personId = null;
+      for (const fn of personListeners) {
+        try { fn(personId); } catch (e) {}
+      }
+      return wiped;
+    }
+    function migrateLegacyPrefs() {
+      if (SERVER_MODE) {
+        purgeEdgeLocalStorage();
+        return;
+      }
+      const map = readMap('device', 'prefs');
+      let changed = false;
+      let drift = false;
+      const lang = rawGet(LEGACY_KEYS.lang);
+      if (isValidPref('lang', lang) && !Object.prototype.hasOwnProperty.call(map, 'lang')) {
+        map.lang = lang;
+        changed = true;
+      } else if (isValidPref('lang', map.lang) && lang !== map.lang) {
+        drift = true;
+      }
+      const theme = rawGet(LEGACY_KEYS.theme);
+      if (isValidPref('theme', theme) && !Object.prototype.hasOwnProperty.call(map, 'theme')) {
+        map.theme = theme;
+        changed = true;
+      } else if (isValidPref('theme', map.theme) && theme !== map.theme) {
+        drift = true;
+      }
+      if (changed) writeMap('device', 'prefs', map);
+      else if (drift) syncLegacyPrefMirror(map);
+    }
+    function snapshot() {
+      if (SERVER_MODE) {
+        const keys = {};
+        for (const [ns, data] of serverNamespaces.entries()) keys[`server:${ns}`] = { ...data };
+        for (const [kind, data] of serverSeen.entries()) keys[`server:seen:${kind}`] = { ...data };
+        return { version: VERSION, mode: 'server', ready: serverHydrated, person: personId, keys };
+      }
+      const keys = {};
+      for (const k of rawKeysWith(`${ROOT}:`)) {
+        try { keys[k] = JSON.parse(rawGet(k)); } catch (e) { keys[k] = rawGet(k); }
+      }
+      return { version: VERSION, mode: 'local', ready: true, person: personId, keys };
+    }
+
+    if (!SERVER_MODE && typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+      window.addEventListener('storage', (e) => {
+        if (!e || !e.key) return;
+        if (e.key === LEGACY_KEYS.lang || e.key === LEGACY_KEYS.theme || e.key.startsWith(`${ROOT}:`)) {
+          dirtyMemKeys.delete(e.key);
+          emitChange({ type: 'storage', key: e.key });
+        }
+      });
+    }
+
+    migrateLegacyPrefs();
+
+    return {
+      version: VERSION,
+      mode: SERVER_MODE ? 'server' : 'local',
+      isReady,
+      setServerAdapter,
+      hydrateServerState,
+      purgeEdgeLocalStorage,
+      getPerson,
+      setPerson,
+      onPersonChange,
+      onChange,
+      onReady,
+      clearPersonScope,
+      get,
+      set,
+      remove,
+      markSeen,
+      markSeenBatch,
+      getSeen,
+      getSeenMap,
+      isSeen,
+      seenIds,
+      isSeenMetaReady,
+      initSeenBaseline,
+      isItemNew,
+      snapshot,
+    };
+  })();
+  window.LMSStore = LMSStore;
+  /* LMS-STORE:END */
+
   // Static course final exams (fixed official schedule, never overwritten by LMS sync)
   const STATIC_FINAL_EXAMS = [
     {
@@ -264,6 +812,14 @@
       addToHome: 'Add to Home',
       addToHomeTitle: 'Add LMS Board shortcut to your home screen',
       filterLabel: 'FILTER',
+      filterLock: 'Lock',
+      filterLocked: 'Locked',
+      filterLockTitle: 'Keep this course filter across reloads and sync',
+      filterLockedTitle: 'Course filter locked — click to unlock',
+      filterLockNeedCourse: 'Select a course to lock the filter',
+      newItemBadge: 'NEW',
+      markViewSeen: 'Mark all seen',
+      markViewSeenTitle: 'Mark all visible new items in this view as seen',
       allCourses: 'All Courses',
       clearSearch: 'Clear',
       retryFeed: 'Retry Feed',
@@ -473,6 +1029,14 @@
       addToHome: 'إضافة للشاشة',
       addToHomeTitle: 'إضافة اختصار لوحة المقررات إلى الشاشة الرئيسية',
       filterLabel: 'تصفية',
+      filterLock: 'تثبيت',
+      filterLocked: 'مثبّت',
+      filterLockTitle: 'الاحتفاظ بتصفية هذا المقرر عند تحديث الصفحة والمزامنة',
+      filterLockedTitle: 'تصفية المقرر مثبّتة — اضغط لإلغاء التثبيت',
+      filterLockNeedCourse: 'اختر مقرراً أولاً لتثبيت التصفية',
+      newItemBadge: 'جديد',
+      markViewSeen: 'تمت القراءة',
+      markViewSeenTitle: 'تحديد جميع العناصر الجديدة الظاهرة كمقروءة',
       allCourses: 'جميع المقررات',
       clearSearch: 'مسح',
       retryFeed: 'إعادة المحاولة',
@@ -744,6 +1308,9 @@
     btnClearSearch: document.getElementById('btn-clear-search'),
     filterDeck: document.getElementById('filter-deck'),
     btnToggleFilters: document.getElementById('btn-toggle-filters'),
+    btnLockFilter: document.getElementById('btn-lock-filter'),
+    filterLockIcon: document.getElementById('filter-lock-icon'),
+    filterLockLabel: document.getElementById('filter-lock-label'),
     filterSectionLabel: document.getElementById('filter-section-label'),
     filterActiveSummary: document.getElementById('filter-active-summary'),
     courseRack: document.getElementById('course-rack'),
@@ -853,10 +1420,8 @@
   }
 
   function getSavedLanguage() {
-    try {
-      const saved = localStorage.getItem('lms_deadlines_lang');
-      if (saved === 'ar' || saved === 'en') return saved;
-    } catch (e) {}
+    const saved = LMSStore.get('prefs', 'lang');
+    if (saved === 'ar' || saved === 'en') return saved;
     return null;
   }
 
@@ -874,9 +1439,7 @@
     els.themeIcon.textContent = isDark ? '☀' : '◐';
     els.themeLabel.textContent = isDark ? copy.lightMode : copy.darkMode;
     if (persist) {
-      try {
-        localStorage.setItem('lms_deadlines_theme', resolved);
-      } catch (e) {}
+      LMSStore.set('prefs', 'theme', resolved);
     }
   }
 
@@ -924,6 +1487,7 @@
     if (els.filterSectionLabel) {
       els.filterSectionLabel.textContent = copy.filterLabel;
     }
+    syncFilterLockChrome();
     els.btnClearSearch.textContent = copy.clearSearch;
     els.btnRetry.textContent = copy.retryFeed;
     els.btnResetFilters.textContent = copy.resetFilters;
@@ -948,26 +1512,21 @@
     els.btnCloseModal.setAttribute('aria-label', copy.closeAnnAria);
 
     if (persist) {
-      try {
-        localStorage.setItem('lms_deadlines_lang', resolved);
-      } catch (e) {}
+      LMSStore.set('prefs', 'lang', resolved);
     }
 
     syncViewChrome();
     if (rerender) {
       renderAll();
       if (state.openAnnouncementId) {
-        openAnnouncementModal(state.openAnnouncementId, state.lastFocusedCard);
+        openAnnouncementModal(state.openAnnouncementId, state.lastFocusedCard, { skipMarkSeen: true });
       }
     }
   }
 
   function loadPreferences() {
-    let savedTheme = null;
-    try {
-      const raw = localStorage.getItem('lms_deadlines_theme');
-      if (raw === 'dark' || raw === 'light') savedTheme = raw;
-    } catch (e) {}
+    const rawTheme = LMSStore.get('prefs', 'theme');
+    const savedTheme = rawTheme === 'dark' || rawTheme === 'light' ? rawTheme : null;
     const initialLang = getSavedLanguage() || detectDeviceLanguage();
     applyLanguage(initialLang, { rerender: false, persist: false });
     applyTheme(savedTheme || getSystemTheme(), false);
@@ -975,11 +1534,8 @@
     if (window.matchMedia) {
       const mq = window.matchMedia('(prefers-color-scheme: dark)');
       const onSystemChange = (e) => {
-        let hasManual = false;
-        try {
-          const raw = localStorage.getItem('lms_deadlines_theme');
-          hasManual = raw === 'dark' || raw === 'light';
-        } catch (err) {}
+        const rawTheme = LMSStore.get('prefs', 'theme');
+        const hasManual = rawTheme === 'dark' || rawTheme === 'light';
         if (!hasManual) {
           applyTheme(e.matches ? 'dark' : 'light', false);
         }
@@ -1862,11 +2418,287 @@
     }
   }
 
+  /* ------------------------------------------------------------------------
+     Feature-Flagged Lock Filter & "New" Item Indicator Helpers
+     ------------------------------------------------------------------------ */
+  let filterLocked = false;
+  let filterLockRestored = false;
+  let userTouchedCourse = false;
+  const customViewNewCounters = new Map();
+
+  const LOCK_SVG_CLOSED =
+    '<rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>' +
+    '<path d="M7 11V7a5 5 0 0 1 10 0v4"></path>';
+  const LOCK_SVG_OPEN =
+    '<rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>' +
+    '<path d="M7 11V7a5 5 0 0 1 9.9-1"></path>';
+
+  function readCourseLock() {
+    if (!LOCK_FILTER_ENABLED || !LMSStore.isReady()) return null;
+    const raw = LMSStore.get('filters', 'courseLock');
+    if (
+      raw &&
+      typeof raw === 'object' &&
+      raw.locked === true &&
+      typeof raw.course === 'string' &&
+      raw.course.trim()
+    ) {
+      return raw.course.trim();
+    }
+    return null;
+  }
+
+  function writeCourseLock(locked, course) {
+    if (!LOCK_FILTER_ENABLED || !LMSStore.isReady()) return;
+    if (locked && typeof course === 'string' && course.trim()) {
+      filterLocked = true;
+      LMSStore.set('filters', 'courseLock', { locked: true, course: course.trim() });
+    } else {
+      filterLocked = false;
+      LMSStore.remove('filters', 'courseLock');
+    }
+  }
+
+  function syncFilterLockChrome() {
+    if (!els.btnLockFilter) return;
+    els.btnLockFilter.classList.toggle('is-hidden', !LOCK_FILTER_ENABLED);
+    if (!LOCK_FILTER_ENABLED) return;
+    const copy = tr();
+    const ready = LMSStore.isReady();
+    const canToggle = ready && (filterLocked || Boolean(state.selectedCourse));
+    els.btnLockFilter.disabled = !canToggle;
+    els.btnLockFilter.classList.toggle('is-active', filterLocked);
+    els.btnLockFilter.setAttribute('aria-pressed', String(filterLocked));
+    if (els.filterLockLabel) {
+      els.filterLockLabel.textContent = filterLocked ? copy.filterLocked : copy.filterLock;
+    }
+    if (els.filterLockIcon) {
+      els.filterLockIcon.innerHTML = filterLocked ? LOCK_SVG_CLOSED : LOCK_SVG_OPEN;
+    }
+    els.btnLockFilter.title = filterLocked
+      ? copy.filterLockedTitle
+      : state.selectedCourse
+        ? copy.filterLockTitle
+        : copy.filterLockNeedCourse;
+  }
+
+  function restoreLockedFilter() {
+    if (!LOCK_FILTER_ENABLED || filterLockRestored || !LMSStore.isReady()) return;
+    filterLockRestored = true;
+    const slug = readCourseLock();
+    if (!slug) {
+      filterLocked = false;
+      syncFilterLockChrome();
+      return;
+    }
+    if (!userTouchedCourse) {
+      filterLocked = true;
+      state.selectedCourse = slug;
+    }
+    syncFilterLockChrome();
+    validateLockedCourseAgainstFeed();
+  }
+
+  function validateLockedCourseAgainstFeed() {
+    if (!LOCK_FILTER_ENABLED || !filterLocked || !state.selectedCourse) return;
+    const anyFeedLoaded =
+      !state.deadlinesError ||
+      !state.announcementsError ||
+      !state.filesError ||
+      !state.gradesError;
+    if (!anyFeedLoaded || !Array.isArray(state.courses) || state.courses.length === 0) return;
+    const exists = state.courses.some((c) => c.slug === state.selectedCourse);
+    if (!exists) {
+      state.selectedCourse = null;
+      writeCourseLock(false, null);
+      syncFilterLockChrome();
+      renderAll();
+    }
+  }
+
+  function renderNewPillHtml() {
+    if (!NEW_INDICATORS_ENABLED) return '';
+    const copy = tr();
+    return `<span class="new-item-pill"><span class="new-item-dot" aria-hidden="true"></span><span>${escapeHtml(copy.newItemBadge)}</span></span>`;
+  }
+
+  function deadlineRev(item) {
+    return String(item && item.due_iso ? item.due_iso : '');
+  }
+  function announcementRev(item) {
+    return `${(item && item.posted_iso) || ''}|${String((item && item.title) || '').slice(0, 60)}`;
+  }
+  function fileSeenId(courseSlug, node) {
+    return `${courseSlug || 'course'}::${(node && (node.url || node.name)) || ''}`;
+  }
+  function fileSeenRev(node) {
+    return String((node && node.modified_iso) || '');
+  }
+  function gradeSeenId(courseSlug, item) {
+    return `${courseSlug || 'course'}::${(item && item.title) || ''}`;
+  }
+  function gradeSeenRev(item) {
+    if (!item) return '';
+    return `${item.score ?? ''}|${item.possible ?? ''}|${item.marked ? 1 : 0}|${item.attempt_status || item.status || ''}|${item.feedback || ''}`;
+  }
+  function isFeedItemNew(kind, id, rev) {
+    if (!NEW_INDICATORS_ENABLED) return false;
+    return LMSStore.isItemNew(kind, id, rev);
+  }
+
+  function ensureSectionMarkSeenBtn(sectionEl, kind, entries) {
+    if (!sectionEl) return;
+    const header = sectionEl.querySelector('.feed-header');
+    if (!header) return;
+    let btn = header.querySelector('.mark-seen-btn');
+    if (!NEW_INDICATORS_ENABLED || !LMSStore.isReady() || !entries || entries.length === 0) {
+      if (btn) btn.remove();
+      return;
+    }
+    const copy = tr();
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'squishy-btn mark-seen-btn';
+      btn.addEventListener('click', () => {
+        const list = btn._pendingEntries || [];
+        const targetKind = btn._targetKind || '';
+        if (targetKind && list.length > 0) {
+          LMSStore.markSeenBatch(targetKind, list);
+          renderAll();
+        }
+      });
+      const actions = header.querySelector('.files-header-actions') || header;
+      const badge = actions.querySelector('.feed-badge');
+      if (badge) badge.insertAdjacentElement('beforebegin', btn);
+      else actions.appendChild(btn);
+    }
+    btn._targetKind = kind;
+    btn._pendingEntries = entries;
+    btn.textContent = copy.markViewSeen;
+    btn.title = copy.markViewSeenTitle;
+  }
+
+  function countNewDeadlines(nowMs) {
+    if (!NEW_INDICATORS_ENABLED || !LMSStore.isSeenMetaReady('deadlines')) return 0;
+    return getActiveWindowItems(nowMs).filter((item) =>
+      LMSStore.isItemNew('deadlines', item.id, deadlineRev(item))
+    ).length;
+  }
+  function countNewAnnouncements() {
+    if (!NEW_INDICATORS_ENABLED || !LMSStore.isSeenMetaReady('announcements')) return 0;
+    return state.announcements.filter((item) =>
+      LMSStore.isItemNew('announcements', item.id, announcementRev(item))
+    ).length;
+  }
+  function collectFileEntries(nodes, courseSlug, out) {
+    for (const node of nodes || []) {
+      if (!node) continue;
+      if (node.type === 'folder') {
+        collectFileEntries(node.children || [], courseSlug, out);
+      } else if (node.type === 'file') {
+        out.push({ id: fileSeenId(courseSlug, node), rev: fileSeenRev(node) });
+      }
+    }
+  }
+  function countNewFiles() {
+    if (!NEW_INDICATORS_ENABLED || !LMSStore.isSeenMetaReady('files')) return 0;
+    let count = 0;
+    for (const ct of state.fileTrees || []) {
+      const list = [];
+      collectFileEntries(ct.items || [], ct.course_slug, list);
+      for (const e of list) {
+        if (LMSStore.isItemNew('files', e.id, e.rev)) count += 1;
+      }
+    }
+    return count;
+  }
+  function countNewGrades() {
+    if (!NEW_INDICATORS_ENABLED || !LMSStore.isSeenMetaReady('grades')) return 0;
+    let count = 0;
+    for (const ce of state.gradeEvaluations || []) {
+      for (const item of ce.items || []) {
+        if (LMSStore.isItemNew('grades', gradeSeenId(ce.course_slug, item), gradeSeenRev(item))) count += 1;
+      }
+    }
+    return count;
+  }
+
+  function syncViewNewBadges() {
+    if (!els.viewMenuList) return;
+    const nowMs = Date.now();
+    const counts = {
+      deadlines: countNewDeadlines(nowMs),
+      announcements: countNewAnnouncements(),
+      files: countNewFiles(),
+      grades: countNewGrades(),
+    };
+    for (const [viewId, fn] of customViewNewCounters.entries()) {
+      try {
+        counts[viewId] = Number(fn()) || 0;
+      } catch (e) {
+        counts[viewId] = 0;
+      }
+    }
+    const options = els.viewMenuList.querySelectorAll('.title-dropdown-option');
+    for (const opt of options) {
+      const viewId = opt.dataset.view || '';
+      const n = NEW_INDICATORS_ENABLED ? counts[viewId] || 0 : 0;
+      let badge = opt.querySelector('.view-new-count');
+      if (n > 0) {
+        if (!badge) {
+          badge = document.createElement('span');
+          badge.className = 'view-new-count';
+          opt.appendChild(badge);
+        }
+        badge.textContent = n > 99 ? '99+' : String(n);
+      } else if (badge) {
+        badge.remove();
+      }
+    }
+  }
+
+  function seedBaselinesIfReady() {
+    if (!NEW_INDICATORS_ENABLED || !LMSStore.isReady()) return;
+    if (!state.deadlinesError && state.deadlines.length > 0) {
+      LMSStore.initSeenBaseline(
+        'deadlines',
+        state.deadlines.map((item) => ({ id: item.id, rev: deadlineRev(item) }))
+      );
+    }
+    if (!state.announcementsError && state.announcements.length > 0) {
+      LMSStore.initSeenBaseline(
+        'announcements',
+        state.announcements.map((item) => ({ id: item.id, rev: announcementRev(item) }))
+      );
+    }
+    if (!state.filesError && state.fileTrees.length > 0) {
+      const entries = [];
+      for (const ct of state.fileTrees) {
+        collectFileEntries(ct.items || [], ct.course_slug, entries);
+      }
+      LMSStore.initSeenBaseline('files', entries);
+    }
+    if (!state.gradesError && state.gradeEvaluations.length > 0) {
+      const entries = [];
+      for (const ce of state.gradeEvaluations) {
+        for (const item of ce.items || []) {
+          entries.push({ id: gradeSeenId(ce.course_slug, item), rev: gradeSeenRev(item) });
+        }
+      }
+      LMSStore.initSeenBaseline('grades', entries);
+    }
+  }
+
   function renderDeadlineCardHtml(item, nowMs, staggerIndex) {
     const copy = tr();
     const timing = describeTiming(item.dueMs, nowMs);
     const accentClass = `accent-${item.accent_index % 6}`;
     const pastClass = timing.isPast ? ' is-past' : '';
+    const rev = deadlineRev(item);
+    const isNew = isFeedItemNew('deadlines', item.id, rev);
+    const newClass = isNew ? ' is-new-item' : '';
+    const newPillHtml = isNew ? renderNewPillHtml() : '';
     const formattedDate = formatAstTimestamp(item.dueMs);
     const lmsUrl = isSafeHttpUrl(item.lms_url) ? item.lms_url.trim() : '';
     const lmsLinkHtml = lmsUrl
@@ -1889,9 +2721,10 @@
 
     return `
       <article
-        class="deadline-card ${accentClass}${pastClass}"
+        class="deadline-card ${accentClass}${pastClass}${newClass}"
         style="--stagger: ${Math.min(staggerIndex, 10)}"
         data-deadline-id="${escapeHtml(item.id)}"
+        data-deadline-rev="${escapeHtml(rev)}"
         data-due-ms="${item.dueMs}"
       >
         <div class="card-top-row">
@@ -1902,9 +2735,12 @@
               <span class="course-short-inline" dir="auto">${escapeHtml(getCourseName(item))}</span>
             </div>
           </div>
-          <span class="urgency-pill ${timing.urgencyClass}">
-            <span class="urgency-dot" aria-hidden="true"></span>
-            <span class="js-urgency-label">${escapeHtml(timing.urgencyLabel)}</span>
+          <span class="card-top-meta">
+            ${newPillHtml}
+            <span class="urgency-pill ${timing.urgencyClass}">
+              <span class="urgency-dot" aria-hidden="true"></span>
+              <span class="js-urgency-label">${escapeHtml(timing.urgencyLabel)}</span>
+            </span>
           </span>
         </div>
 
@@ -2001,6 +2837,10 @@
     const copy = tr();
     const accentClass = `accent-${item.accent_index % 6}`;
     const flaggedClass = item.isFlagged ? ' is-flagged' : '';
+    const rev = announcementRev(item);
+    const isNew = isFeedItemNew('announcements', item.id, rev);
+    const newClass = isNew ? ' is-new-item' : '';
+    const newPillHtml = isNew ? renderNewPillHtml() : '';
     const shortAge = Number.isFinite(item.postedMs)
       ? formatShortAstDate(item.postedMs)
       : copy.postedFallback;
@@ -2038,7 +2878,7 @@
 
     return `
       <article
-        class="announcement-card ${accentClass}${flaggedClass}"
+        class="announcement-card ${accentClass}${flaggedClass}${newClass}"
         style="--stagger: ${Math.min(staggerIndex, 10)}"
         data-announcement-id="${escapeHtml(item.id)}"
         tabindex="0"
@@ -2053,7 +2893,10 @@
               <span class="course-short-inline" dir="auto">${escapeHtml(getCourseName(item))}</span>
             </div>
           </div>
-          <span class="posted-pill" title="${escapeHtml(fullDate)}">${escapeHtml(shortAge)}</span>
+          <span class="card-top-meta">
+            ${newPillHtml}
+            <span class="posted-pill" title="${escapeHtml(fullDate)}">${escapeHtml(shortAge)}</span>
+          </span>
         </div>
 
         ${kindBadgeHtml}
@@ -2139,12 +2982,20 @@
     }
   }
 
-  function openAnnouncementModal(annId, triggerCard = null) {
+  function openAnnouncementModal(annId, triggerCard = null, { skipMarkSeen = false } = {}) {
     const item = state.announcements.find((a) => a.id === annId);
     if (!item) return;
 
     state.openAnnouncementId = annId;
     state.lastFocusedCard = triggerCard;
+    if (!skipMarkSeen) {
+      const rev = announcementRev(item);
+      const already = LMSStore.getSeen('announcements', annId);
+      if (!already || already.rev !== rev) {
+        LMSStore.markSeen('announcements', annId, Date.now(), rev);
+        if (NEW_INDICATORS_ENABLED) renderAll();
+      }
+    }
 
     const copy = tr();
     const accentClass = `accent-${item.accent_index % 6}`;
@@ -2646,7 +3497,7 @@
     return clean;
   }
 
-  function renderFileTreeNodesHtml(nodes, prefix, forceExpand, nowMs) {
+  function renderFileTreeNodesHtml(nodes, prefix, forceExpand, nowMs, courseSlug = '') {
     const rows = [];
     (nodes || []).forEach((node, idx) => {
       if (!node) return;
@@ -2672,7 +3523,7 @@
               <span class="file-folder-count">${stats.files}</span>
             </button>
             <ul class="file-tree-children">
-              ${renderFileTreeNodesHtml(node.children || [], fkey, forceExpand, nowMs)}
+              ${renderFileTreeNodesHtml(node.children || [], fkey, forceExpand, nowMs, courseSlug)}
             </ul>
           </li>
         `);
@@ -2681,16 +3532,19 @@
         const fileUrl = buildLmsFileDownloadUrl(node.url);
         const extLabel = getFileExtBadge(node.name);
         const recent = isRecentFile(node, nowMs);
+        const seenId = fileSeenId(courseSlug, node);
+        const seenRev = fileSeenRev(node);
+        const isNew = isFeedItemNew('files', seenId, seenRev);
         const dateChip = formatFileModifiedChip(node.modified_iso);
         const badgesHtml =
-          recent || dateChip.shortText
+          isNew || recent || dateChip.shortText
             ? `<span class="file-leaf-badges">
-                ${recent ? `<span class="file-new-badge" title="${escapeHtml(copy.newFileTitle)}">${escapeHtml(copy.newBadge)}</span>` : ''}
+                ${isNew ? renderNewPillHtml() : (recent ? `<span class="file-new-badge" title="${escapeHtml(copy.newFileTitle)}">${escapeHtml(copy.newBadge)}</span>` : '')}
                 ${dateChip.shortText ? `<span class="file-date-chip" title="${escapeHtml(dateChip.fullText)}">${escapeHtml(dateChip.shortText)}</span>` : ''}
               </span>`
             : '';
         rows.push(`
-          <li class="file-leaf-row">
+          <li class="file-leaf-row${isNew ? ' is-new-item' : ''}" data-file-seen-id="${escapeHtml(seenId)}" data-file-seen-rev="${escapeHtml(seenRev)}">
             <div class="file-leaf-meta">
               <span class="file-ext-badge">${escapeHtml(extLabel)}</span>
               <span class="file-leaf-name" dir="auto">${escapeHtml(node.name)}</span>
@@ -2721,8 +3575,11 @@
     const copy = tr();
     const accentClass = `accent-${courseTree.accent_index % 6}`;
     const stats = countTreeStats(courseTree.items || [], nowMs);
+    const treeEntries = [];
+    collectFileEntries(courseTree.items || [], courseTree.course_slug, treeEntries);
+    const hasNew = treeEntries.some((e) => isFeedItemNew('files', e.id, e.rev));
     return `
-      <section class="file-course-card ${accentClass}" style="--stagger: ${Math.min(staggerIndex, 10)}">
+      <section class="file-course-card ${accentClass}${hasNew ? ' has-new-items' : ''}" style="--stagger: ${Math.min(staggerIndex, 10)}">
         <div class="card-top-row">
           <div class="course-tag">
             <span class="course-bar" aria-hidden="true"></span>
@@ -2736,7 +3593,7 @@
 
         <div class="file-tree-well">
           <ul class="file-tree-list">
-            ${renderFileTreeNodesHtml(courseTree.items || [], courseTree.course_slug, forceExpand, nowMs)}
+            ${renderFileTreeNodesHtml(courseTree.items || [], courseTree.course_slug, forceExpand, nowMs, courseTree.course_slug)}
           </ul>
         </div>
 
@@ -3111,17 +3968,23 @@
       `;
     } else if (items.length > 0) {
       const rowsHtml = items
-        .map(
-          (item) => `
-          <li class="grade-item-row">
+        .map((item) => {
+          const seenId = gradeSeenId(courseEval.course_slug, item);
+          const seenRev = gradeSeenRev(item);
+          const isNew = isFeedItemNew('grades', seenId, seenRev);
+          return `
+          <li class="grade-item-row${isNew ? ' is-new-item' : ''}" data-grade-seen-id="${escapeHtml(seenId)}" data-grade-seen-rev="${escapeHtml(seenRev)}">
             <span class="grade-item-main">
               <span class="grade-item-led" aria-hidden="true"></span>
               <span class="grade-item-title" dir="auto">${escapeHtml(item.title)}</span>
             </span>
-            <span class="grade-marked-pill">${escapeHtml(copy.markedPill)}</span>
+            <span class="grade-item-row-badges">
+              ${isNew ? renderNewPillHtml() : ''}
+              <span class="grade-marked-pill">${escapeHtml(copy.markedPill)}</span>
+            </span>
           </li>
-        `
-        )
+        `;
+        })
         .join('');
       bodyHtml = `
         <div class="grades-list-well">
@@ -3323,7 +4186,48 @@
         cb(state, els);
       } catch (e) {}
     }
+    syncFilterLockChrome();
+    syncViewNewBadges();
+    ensureActiveViewMarkSeen();
     els.btnClearSearch.classList.toggle('is-hidden', !state.searchQuery);
+  }
+
+  function ensureActiveViewMarkSeen() {
+    if (!NEW_INDICATORS_ENABLED || !LMSStore.isReady()) return;
+    const nowMs = Date.now();
+    if (state.activeView === 'deadlines') {
+      const entries = getActiveWindowItems(nowMs)
+        .filter((i) => (!state.selectedCourse || i.course_slug === state.selectedCourse) && isFeedItemNew('deadlines', i.id, deadlineRev(i)))
+        .map((i) => ({ id: i.id, rev: deadlineRev(i) }));
+      ensureSectionMarkSeenBtn(els.upcomingSection, 'deadlines', entries);
+    } else if (state.activeView === 'announcements') {
+      const entries = state.announcements
+        .filter((i) => (!state.selectedCourse || i.course_slug === state.selectedCourse) && isFeedItemNew('announcements', i.id, announcementRev(i)))
+        .map((i) => ({ id: i.id, rev: announcementRev(i) }));
+      ensureSectionMarkSeenBtn(els.announcementsSection, 'announcements', entries);
+    } else if (state.activeView === 'files') {
+      const entries = [];
+      for (const ct of state.fileTrees || []) {
+        if (state.selectedCourse && ct.course_slug !== state.selectedCourse) continue;
+        const list = [];
+        collectFileEntries(ct.items || [], ct.course_slug, list);
+        for (const e of list) {
+          if (isFeedItemNew('files', e.id, e.rev)) entries.push(e);
+        }
+      }
+      ensureSectionMarkSeenBtn(els.filesSection, 'files', entries);
+    } else if (state.activeView === 'grades') {
+      const entries = [];
+      for (const ce of state.gradeEvaluations || []) {
+        if (state.selectedCourse && ce.course_slug !== state.selectedCourse) continue;
+        for (const item of ce.items || []) {
+          const id = gradeSeenId(ce.course_slug, item);
+          const rev = gradeSeenRev(item);
+          if (isFeedItemNew('grades', id, rev)) entries.push({ id, rev });
+        }
+      }
+      ensureSectionMarkSeenBtn(els.gradesSection, 'grades', entries);
+    }
   }
 
   /* Lightweight 1-second ticker that updates deadline & final exam countdowns in-place */
@@ -3413,13 +4317,19 @@
     return Array.from(bySlug.values()).sort((a, b) => (a.accent_index || 0) - (b.accent_index || 0));
   }
 
+  const DISABLE_LOCAL_FEED_BACKUPS = SITE_CONFIG.disableLocalFeedBackups === true;
+  const LOCK_FILTER_ENABLED = Boolean(SITE_CONFIG.features && SITE_CONFIG.features.lockFilter);
+  const NEW_INDICATORS_ENABLED = Boolean(SITE_CONFIG.features && SITE_CONFIG.features.newIndicators);
+
   function saveFeedBackup(key, data) {
+    if (DISABLE_LOCAL_FEED_BACKUPS) return;
     try {
       localStorage.setItem(key, JSON.stringify(data));
     } catch {}
   }
 
   function loadFeedBackup(key) {
+    if (DISABLE_LOCAL_FEED_BACKUPS) return null;
     try {
       const raw = localStorage.getItem(key);
       return raw ? JSON.parse(raw) : null;
@@ -3637,6 +4547,8 @@
 
       lastFeedSignatures = nextSignatures;
       lastFeedFetchMs = Date.now();
+      seedBaselinesIfReady();
+      validateLockedCourseAgainstFeed();
       els.loadingState.classList.add('is-hidden');
 
       if (!silent || contentChanged) {
@@ -3814,7 +4726,9 @@
     });
 
     els.btnResetFilters.addEventListener('click', () => {
+      userTouchedCourse = true;
       state.selectedCourse = null;
+      writeCourseLock(false, null);
       state.searchQuery = '';
       state.showPastDue = true;
       state.flaggedOnly = false;
@@ -3887,17 +4801,74 @@
       });
     }
 
+    if (els.btnLockFilter) {
+      els.btnLockFilter.addEventListener('click', () => {
+        if (!LOCK_FILTER_ENABLED || !LMSStore.isReady()) return;
+        if (filterLocked) {
+          writeCourseLock(false, null);
+        } else if (state.selectedCourse) {
+          writeCourseLock(true, state.selectedCourse);
+        }
+        syncFilterLockChrome();
+      });
+    }
+
     els.courseRack.addEventListener('click', (e) => {
       const chip = e.target.closest('.course-chip');
       if (!chip) return;
+      userTouchedCourse = true;
       const slug = chip.dataset.course || '';
       if (!slug || state.selectedCourse === slug) {
         state.selectedCourse = null;
       } else {
         state.selectedCourse = slug;
       }
+      if (filterLocked) {
+        if (state.selectedCourse) writeCourseLock(true, state.selectedCourse);
+        else writeCourseLock(false, null);
+      }
+      syncFilterLockChrome();
       renderAll();
     });
+
+    const onDeadlineInteract = (e) => {
+      const card = e.target.closest('.deadline-card.is-new-item');
+      if (!card) return;
+      const id = card.dataset.deadlineId;
+      const rev = card.dataset.deadlineRev || '';
+      if (id) {
+        LMSStore.markSeen('deadlines', id, Date.now(), rev);
+        renderAll();
+      }
+    };
+    if (els.upcomingGrid) els.upcomingGrid.addEventListener('click', onDeadlineInteract);
+    if (els.pastGrid) els.pastGrid.addEventListener('click', onDeadlineInteract);
+
+    if (els.filesGrid) {
+      els.filesGrid.addEventListener('click', (e) => {
+        const row = e.target.closest('.file-leaf-row.is-new-item');
+        if (!row) return;
+        const id = row.dataset.fileSeenId;
+        const rev = row.dataset.fileSeenRev || '';
+        if (id) {
+          LMSStore.markSeen('files', id, Date.now(), rev);
+          renderAll();
+        }
+      });
+    }
+
+    if (els.gradesGrid) {
+      els.gradesGrid.addEventListener('click', (e) => {
+        const row = e.target.closest('.grade-item-row.is-new-item');
+        if (!row) return;
+        const id = row.dataset.gradeSeenId;
+        const rev = row.dataset.gradeSeenRev || '';
+        if (id) {
+          LMSStore.markSeen('grades', id, Date.now(), rev);
+          renderAll();
+        }
+      });
+    }
 
     // Clicking an announcement card opens it in the foreground modal
     els.announcementsGrid.addEventListener('click', (e) => {
@@ -4022,7 +4993,20 @@
     loadPreferences();
     state.activeView = parseViewFromHash();
     syncViewChrome();
+    syncFilterLockChrome();
     bindEvents();
+    LMSStore.onReady(() => {
+      restoreLockedFilter();
+      seedBaselinesIfReady();
+      syncFilterLockChrome();
+      renderAll();
+    });
+    LMSStore.onChange((info) => {
+      if (info && info.type === 'storage') {
+        loadPreferences();
+        renderAll();
+      }
+    });
     initPwaInstall();
     loadFeed();
     setInterval(tickCountdowns, 1000);
@@ -4032,6 +5016,7 @@
   if (SITE_CONFIG.allowExtensions === true) {
     window.__LMS_APP_HOOK = {
       config: SITE_CONFIG,
+      lmsStore: LMSStore,
       state,
       els,
       tr,
@@ -4044,6 +5029,12 @@
       formatShortAstDate,
       formatRelativeUpdated,
       renderCourseChips,
+      renderNewPillHtml,
+      ensureSectionMarkSeenBtn,
+      syncViewNewBadges,
+      registerViewNewCounter(viewId, fn) {
+        if (viewId && typeof fn === 'function') customViewNewCounters.set(viewId, fn);
+      },
       fetchJsonFeed,
       resolveFeedPayload,
       setActiveView,

@@ -1,11 +1,11 @@
-const CACHE_NAME = 'lms-board-v12';
+const CACHE_NAME = 'lms-board-v14';
 
 const PRECACHE_URLS = [
   './',
   './index.html',
   './site-config.js',
-  './styles.css?v=33',
-  './app.js?v=46',
+  './styles.css?v=34',
+  './app.js?v=48',
   './manifest.json',
   './favicon.svg',
   './icon-192.png',

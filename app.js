@@ -16,6 +16,13 @@
   const AUTO_REFRESH_INTERVAL_MS = 20 * MIN_MS;
   const AUTO_REFRESH_CHECK_MS = MIN_MS;
   const SITE_CONFIG = window.LMS_SITE_CONFIG || {};
+  // Portal-only heartbeat mode (SITE_CONFIG.features.heartbeatSyncAge): the pill
+  // shows the user's ACTUAL last Blackboard sync age at min/hr/day granularity.
+  // Portal sync is user-triggered, so stale data is normal — never paint the
+  // misleading red "Offline" liveness alarm used on cron-driven surfaces.
+  const HEARTBEAT_SYNC_AGE_MODE = Boolean(
+    SITE_CONFIG.features && SITE_CONFIG.features.heartbeatSyncAge
+  );
   const FEED_URLS = {
     deadlines: (SITE_CONFIG.feeds && SITE_CONFIG.feeds.deadlines) || './deadlines.json',
     announcements: (SITE_CONFIG.feeds && SITE_CONFIG.feeds.announcements) || './announcements.json',
@@ -839,6 +846,8 @@
       updatedDayAgo: (d) => `Updated ${d}d ago`,
       lastSyncJustNow: 'Last sync just now',
       lastSyncMinAgo: (m) => `Last sync ${m}m ago`,
+      lastSyncHrAgo: (h) => `Last sync ${h}h ago`,
+      lastSyncDayAgo: (d) => `Last sync ${d}d ago`,
       syncOfflineHr: (h) => `Offline for ${h}h`,
       syncOfflineDay: (d) => `Offline for ${d}d`,
       statUpcoming: 'UPCOMING',
@@ -1056,6 +1065,8 @@
       updatedDayAgo: (d) => `تحديث قبل ${arDays(d)}`,
       lastSyncJustNow: 'آخر مزامنة الآن',
       lastSyncMinAgo: (m) => `آخر مزامنة قبل ${arMins(m)}`,
+      lastSyncHrAgo: (h) => `آخر مزامنة قبل ${arHours(h)}`,
+      lastSyncDayAgo: (d) => `آخر مزامنة قبل ${arDays(d)}`,
       syncOfflineHr: (h) => `غير متصل منذ ${arHours(h)}`,
       syncOfflineDay: (d) => `غير متصل منذ ${arDays(d)}`,
       statUpcoming: 'القادمة',
@@ -1855,6 +1866,25 @@
     const copy = tr();
     const diffMs = Math.max(0, Date.now() - ms);
     els.heartbeatStatus.hidden = false;
+
+    if (HEARTBEAT_SYNC_AGE_MODE) {
+      // Honest sync-age rendering at any granularity: on a user-triggered-sync
+      // portal, stale data is expected, so never paint the "Offline" alarm.
+      els.heartbeatStatus.classList.remove('is-error');
+      const diffMin = Math.round(diffMs / MIN_MS);
+      if (diffMin < 1) {
+        els.heartbeatText.textContent = copy.lastSyncJustNow;
+      } else if (diffMin < 60) {
+        els.heartbeatText.textContent = copy.lastSyncMinAgo(diffMin);
+      } else {
+        const diffHr = Math.round(diffMin / 60);
+        els.heartbeatText.textContent =
+          diffHr < 24
+            ? copy.lastSyncHrAgo(diffHr)
+            : copy.lastSyncDayAgo(Math.round(diffHr / 24));
+      }
+      return;
+    }
 
     if (diffMs > HEARTBEAT_OFFLINE_THRESHOLD_MS) {
       els.heartbeatStatus.classList.add('is-error');
